@@ -277,8 +277,8 @@ function createArchitecturalBuilding(pts, config) {
   return group;
 }
 
-/** Erzeugt ein flaches Boden-Polygon auf Höhe y */
-function createGroundPolygon(pts, material, y = 0.02, uvScale = 0.05) {
+/** Erzeugt ein flaches Boden-Polygon (ohne Z-Fighting dank depthWrite:false + renderOrder) */
+function createGroundPolygon(pts, material, y = 0.04, uvScale = 0.05, renderOrder = 1) {
   const shape = createShapeFromXZ(pts);
   const geom = new THREE.ShapeGeometry(shape);
   geom.rotateX(-Math.PI / 2);
@@ -290,11 +290,12 @@ function createGroundPolygon(pts, material, y = 0.02, uvScale = 0.05) {
   const mesh = new THREE.Mesh(geom, material);
   mesh.position.y = y;
   mesh.receiveShadow = true;
+  mesh.renderOrder = renderOrder;
   return mesh;
 }
 
 /** Erzeugt einen Weg oder eine Straße als flaches Band entlang von (x, z)-Punkten */
-function createRoadRibbon(pts, width, material, y = 0.05) {
+function createRoadRibbon(pts, width, material, y = 0.04, renderOrder = 4) {
   const group = new THREE.Group();
   const half = width * 0.5;
   for (let i = 0; i < pts.length - 1; i++) {
@@ -310,6 +311,7 @@ function createRoadRibbon(pts, width, material, y = 0.05) {
     seg.rotation.z = -Math.atan2(dz, dx);
     seg.position.set((x0 + x1) * 0.5, y, (z0 + z1) * 0.5);
     seg.receiveShadow = true;
+    seg.renderOrder = renderOrder;
     group.add(seg);
   }
   return group;
@@ -607,8 +609,10 @@ function createCampusTrees(buildingPolys, exclusionPolys, horizonRadius) {
   const crowns = new THREE.InstancedMesh(crownGeom, crownMat, count);
   trunks.castShadow = true;
   trunks.receiveShadow = true;
+  trunks.renderOrder = 10;
   crowns.castShadow = true;
   crowns.receiveShadow = true;
+  crowns.renderOrder = 10;
 
   const dummy = new THREE.Object3D();
   const color = new THREE.Color();
@@ -672,29 +676,52 @@ function createGnomonHelper() {
     transparent: true,
     opacity: 0.55,
     side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
   });
   for (const r of [2, 4, 6, 8, 10]) {
     const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 48), ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.08;
+    ring.position.y = 0.05;
+    ring.renderOrder = 6;
     group.add(ring);
   }
 
   // Nord-Süd- und Ost-West-Achsenkreuz durch den Gnomon
   const nsLine = new THREE.Mesh(
     new THREE.PlaneGeometry(0.12, 20),
-    new THREE.MeshBasicMaterial({ color: 0xf87171, transparent: true, opacity: 0.65 })
+    new THREE.MeshBasicMaterial({
+      color: 0xf87171,
+      transparent: true,
+      opacity: 0.65,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
   );
   nsLine.rotation.x = -Math.PI / 2;
-  nsLine.position.y = 0.085;
+  nsLine.position.y = 0.05;
+  nsLine.renderOrder = 6;
   group.add(nsLine);
 
   const ewLine = new THREE.Mesh(
     new THREE.PlaneGeometry(20, 0.12),
-    new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.55 })
+    new THREE.MeshBasicMaterial({
+      color: 0x94a3b8,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
   );
   ewLine.rotation.x = -Math.PI / 2;
-  ewLine.position.y = 0.085;
+  ewLine.position.y = 0.05;
+  ewLine.renderOrder = 6;
   group.add(ewLine);
 
   return group;
@@ -712,10 +739,15 @@ function createCompassRing(radius) {
       transparent: true,
       opacity: 0.45,
       side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
     })
   );
   rim.rotation.x = -Math.PI / 2;
-  rim.position.y = 0.25;
+  rim.position.y = 0.16;
+  rim.renderOrder = 6;
   group.add(rim);
 
   const directions = [
@@ -789,72 +821,90 @@ export function createIGSDelmenhorstCampus(options = {}) {
   group.add(terrainBase);
 
   // --- 2. CAMPUSFLÄCHEN, SCHULHOF, WEGE & SPORTANLAGEN ---
+  // Alle flachen Boden-Overlays nutzen depthWrite:false + gestaffelte renderOrder + polygonOffset,
+  // damit keinerlei Z-Fighting / Bodenflackern beim Drehen auftritt.
+  const groundMatOpts = {
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+  };
+
   const pavingTex = createPavingTexture();
   const campusPavingMat = new THREE.MeshStandardMaterial({
     map: pavingTex,
     color: 0xd9dde2,
     roughness: 0.92,
+    ...groundMatOpts,
   });
   const eastLawnMat = new THREE.MeshStandardMaterial({
     color: 0x678a54,
     roughness: 0.96,
+    ...groundMatOpts,
   });
   const roadMat = new THREE.MeshStandardMaterial({
     color: 0x47505c,
     roughness: 0.9,
+    ...groundMatOpts,
   });
   const footwayMat = new THREE.MeshStandardMaterial({
     color: 0x9aa2ac,
     roughness: 0.92,
+    ...groundMatOpts,
   });
   const parkingMat = new THREE.MeshStandardMaterial({
     color: 0x5a626e,
     roughness: 0.9,
+    ...groundMatOpts,
   });
   const tartanMat = new THREE.MeshStandardMaterial({
     color: 0xa6493a,
     roughness: 0.85,
+    ...groundMatOpts,
   });
   const multiPitchMat = new THREE.MeshStandardMaterial({
     color: 0x4d7c8a,
     roughness: 0.82,
+    ...groundMatOpts,
   });
   const soccerMat = new THREE.MeshStandardMaterial({
     color: 0x437c3b,
     roughness: 0.92,
+    ...groundMatOpts,
   });
 
-  // Campus-Geländeflächen
-  group.add(createGroundPolygon(GROUND_POLYGONS.westCampus, campusPavingMat, 0.03, 0.08));
-  group.add(createGroundPolygon(GROUND_POLYGONS.ostCampus, eastLawnMat, 0.025, 0.04));
+  // Campus-Geländeflächen (Ebene 1)
+  group.add(createGroundPolygon(GROUND_POLYGONS.westCampus, campusPavingMat, 0.08, 0.08, 1));
+  group.add(createGroundPolygon(GROUND_POLYGONS.ostCampus, eastLawnMat, 0.08, 0.04, 1));
 
-  // Befestigter Schulhof rund um Mensa, Südtrakt und Turnhallen
+  // Befestigter Schulhof rund um Mensa, Südtrakt und Turnhallen (Ebene 2)
   const eastCourt = shiftPoly([
     [15.67, 2.37], [9.25, 15.71], [-5.61, 58.75], [38.0, 76.0],
     [95.0, 78.0], [105.0, 22.0], [92.0, -45.0], [45.99, -62.37],
   ]);
-  group.add(createGroundPolygon(eastCourt, campusPavingMat, 0.032, 0.08));
+  group.add(createGroundPolygon(eastCourt, campusPavingMat, 0.08, 0.08, 2));
 
-  // Parkplatz, Sportplätze, Laufbahn & Leichtathletik
-  group.add(createGroundPolygon(GROUND_POLYGONS.parking, parkingMat, 0.045, 0.05));
-  group.add(createGroundPolygon(GROUND_POLYGONS.multiPitch, multiPitchMat, 0.05, 0.05));
-  group.add(createGroundPolygon(GROUND_POLYGONS.track, tartanMat, 0.055, 0.05));
-  group.add(createGroundPolygon(GROUND_POLYGONS.athletics, tartanMat, 0.052, 0.05));
-  group.add(createGroundPolygon(GROUND_POLYGONS.soccerPitch, soccerMat, 0.05, 0.04));
+  // Parkplatz, Sportplätze, Laufbahn & Leichtathletik (Ebene 3–4)
+  group.add(createGroundPolygon(GROUND_POLYGONS.parking, parkingMat, 0.08, 0.05, 3));
+  group.add(createGroundPolygon(GROUND_POLYGONS.multiPitch, multiPitchMat, 0.08, 0.05, 3));
+  group.add(createGroundPolygon(GROUND_POLYGONS.athletics, tartanMat, 0.08, 0.05, 3));
+  group.add(createGroundPolygon(GROUND_POLYGONS.soccerPitch, soccerMat, 0.08, 0.04, 3));
+  group.add(createGroundPolygon(GROUND_POLYGONS.track, tartanMat, 0.08, 0.05, 4));
 
-  // Weiße Spielfeld-Umrandung auf dem Fußballplatz
+  // Weiße Spielfeld-Umrandung auf dem Fußballplatz (Ebene 5)
   const sp = GROUND_POLYGONS.soccerPitch;
-  const linePts = [...sp, sp[0]].map(([x, z]) => new THREE.Vector3(x, 0.09, z));
+  const linePts = [...sp, sp[0]].map(([x, z]) => new THREE.Vector3(x, 0.14, z));
   const fieldOutline = new THREE.Line(
     new THREE.BufferGeometry().setFromPoints(linePts),
-    new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78 })
+    new THREE.LineBasicMaterial({ color: 0xf8fafc, transparent: true, opacity: 0.78, depthWrite: false })
   );
+  fieldOutline.renderOrder = 5;
   group.add(fieldOutline);
 
-  // Pestalozziweg & Schulhof-Wege
-  group.add(createRoadRibbon(ROAD_PATHS.pestalozziweg, 7.5, roadMat, 0.06));
+  // Pestalozziweg & Schulhof-Wege (Ebene 4–5)
+  group.add(createRoadRibbon(ROAD_PATHS.pestalozziweg, 7.5, roadMat, 0.08, 5));
   for (const path of ROAD_PATHS.footways) {
-    group.add(createRoadRibbon(path, 4.2, footwayMat, 0.058));
+    group.add(createRoadRibbon(path, 4.2, footwayMat, 0.08, 4));
   }
 
   // --- 3. ARCHITEKTUR-MATERIALIEN & ALLE 6 SCHULGEBÄUDE ---
@@ -956,6 +1006,9 @@ export function createIGSDelmenhorstCampus(options = {}) {
       uvScaleY: 1 / def.height,
     });
     bGroup.name = def.key;
+    bGroup.traverse((obj) => {
+      if (obj.isMesh) obj.renderOrder = 10;
+    });
     group.add(bGroup);
     buildings[def.key] = bGroup;
 

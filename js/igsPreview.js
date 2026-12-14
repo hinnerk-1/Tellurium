@@ -17,8 +17,8 @@ scene.fog = new THREE.FogExp2(0x13263d, 0.00095);
 const camera = new THREE.PerspectiveCamera(
   45,
   window.innerWidth / window.innerHeight,
-  0.5,
-  1800
+  2.0,
+  1100
 );
 camera.position.set(-165, 135, 195);
 
