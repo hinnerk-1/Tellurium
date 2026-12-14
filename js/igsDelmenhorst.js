@@ -19,6 +19,9 @@ export const IGS_LOCATION = {
   lat: 53.050478,
   lon: 8.649639,
   horizonRadius: 235,
+  // Freier, ganzjährig unverschatteter Messpunkt auf dem südlichen Schulhof (Meter)
+  gnomonPos: { x: -12, z: 26 },
+  gnomonHeight: 6.0,
 };
 
 // Versatz (Z - 25 m), sodass (0, 0) direkt auf dem offenen zentralen Schulhof liegt
@@ -565,8 +568,8 @@ function createCampusTrees(buildingPolys, exclusionPolys, horizonRadius) {
 
   const isBlocked = (x, z, minClear = 5.5) => {
     if (Math.hypot(x, z) > horizonRadius - 12) return true;
-    // Schattenstab-Messkreis (r = 14 m um Ursprung) komplett freihalten!
-    if (Math.hypot(x, z) < 14) return true;
+    // Schattenstab-Messfeld (r = 18 m um den Gnomon) komplett baumfrei halten!
+    if (Math.hypot(x - IGS_LOCATION.gnomonPos.x, z - IGS_LOCATION.gnomonPos.z) < 18) return true;
     for (const poly of [...buildingPolys, ...exclusionPolys]) {
       if (pointInPoly([x, z], poly)) return true;
       for (const [px, pz] of poly) {
@@ -638,93 +641,188 @@ function createCampusTrees(buildingPolys, exclusionPolys, horizonRadius) {
   return group;
 }
 
-/** Erzeugt den zentralen 4-Meter-Schattenstab (Gnomon) + metrische Messkreise auf dem Schulhof */
+/** Erzeugt den 6-Meter-Schattenstab (Gnomon, rot-weiß skaliert) + Messfeld auf dem offenen Schulhof */
 function createGnomonHelper() {
   const group = new THREE.Group();
+  const { x: gx, z: gz } = IGS_LOCATION.gnomonPos;
+  const poleHeight = IGS_LOCATION.gnomonHeight;
+  group.position.set(gx, 0, gz);
 
-  // Heller Stein-Sockel
-  const base = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.55, 0.68, 0.25, 20),
-    new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.75 })
+  // Helle kreisförmige Messplatte als kontrastreicher Untergrund für den Schatten
+  const pad = new THREE.Mesh(
+    new THREE.CircleGeometry(13.5, 48),
+    new THREE.MeshStandardMaterial({
+      color: 0xe6e9ee,
+      roughness: 0.9,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    })
   );
-  base.position.y = 0.125;
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.y = 0.09;
+  pad.receiveShadow = true;
+  pad.renderOrder = 5;
+  group.add(pad);
+
+  // Stein-Sockel
+  const base = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.65, 0.85, 0.32, 20),
+    new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.75 })
+  );
+  base.position.y = 0.16;
   base.receiveShadow = true;
   base.castShadow = true;
+  base.renderOrder = 10;
   group.add(base);
 
-  // 4 m hoher Messstab (Gnomon) mit markanter Spitze
-  const poleHeight = 4.0;
-  const pole = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.08, 0.1, poleHeight, 12),
-    new THREE.MeshStandardMaterial({ color: 0xef4444, roughness: 0.4, metalness: 0.2 })
-  );
-  pole.position.y = poleHeight * 0.5;
-  pole.castShadow = true;
-  group.add(pole);
+  // 6 m hoher Messstab in 1-Meter-Segmenten (rot/weiß wie ein Fluchtstab, gut sichtbar & schattenstark)
+  const redMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.45, metalness: 0.1 });
+  const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.45, metalness: 0.1 });
+  for (let m = 0; m < poleHeight; m++) {
+    const t0 = m / poleHeight;
+    const t1 = (m + 1) / poleHeight;
+    const rBot = 0.28 - 0.1 * t0;
+    const rTop = 0.28 - 0.1 * t1;
+    const seg = new THREE.Mesh(
+      new THREE.CylinderGeometry(rTop, rBot, 1.0, 14),
+      m % 2 === 0 ? redMat : whiteMat
+    );
+    seg.position.y = m + 0.5;
+    seg.castShadow = true;
+    seg.receiveShadow = true;
+    seg.renderOrder = 10;
+    group.add(seg);
+  }
 
+  // Goldene Spitze
   const tip = new THREE.Mesh(
-    new THREE.SphereGeometry(0.16, 14, 14),
+    new THREE.SphereGeometry(0.28, 16, 16),
     new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.3, metalness: 0.3 })
   );
-  tip.position.y = poleHeight + 0.08;
+  tip.position.y = poleHeight + 0.14;
   tip.castShadow = true;
+  tip.renderOrder = 10;
   group.add(tip);
 
-  // Konzentrische Schatten-Messkreise (2 m, 4 m, 6 m, 8 m, 10 m)
+  // Konzentrische Schatten-Messkreise (3 m, 6 m, 9 m, 12 m)
   const ringMat = new THREE.MeshBasicMaterial({
-    color: 0xe2e8f0,
+    color: 0x334155,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.52,
     side: THREE.DoubleSide,
     depthWrite: false,
     polygonOffset: true,
-    polygonOffsetFactor: -2,
-    polygonOffsetUnits: -2,
+    polygonOffsetFactor: -3,
+    polygonOffsetUnits: -3,
   });
-  for (const r of [2, 4, 6, 8, 10]) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.06, r + 0.06, 48), ringMat);
+  for (const r of [3, 6, 9, 12]) {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(r - 0.08, r + 0.08, 48), ringMat);
     ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.05;
+    ring.position.y = 0.1;
     ring.renderOrder = 6;
     group.add(ring);
   }
 
   // Nord-Süd- und Ost-West-Achsenkreuz durch den Gnomon
   const nsLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.12, 20),
+    new THREE.PlaneGeometry(0.14, 26),
     new THREE.MeshBasicMaterial({
-      color: 0xf87171,
+      color: 0xdc2626,
       transparent: true,
-      opacity: 0.65,
+      opacity: 0.6,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     })
   );
   nsLine.rotation.x = -Math.PI / 2;
-  nsLine.position.y = 0.05;
+  nsLine.position.y = 0.1;
   nsLine.renderOrder = 6;
   group.add(nsLine);
 
   const ewLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(20, 0.12),
+    new THREE.PlaneGeometry(26, 0.14),
     new THREE.MeshBasicMaterial({
-      color: 0x94a3b8,
+      color: 0x475569,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.5,
       depthWrite: false,
       polygonOffset: true,
-      polygonOffsetFactor: -2,
-      polygonOffsetUnits: -2,
+      polygonOffsetFactor: -3,
+      polygonOffsetUnits: -3,
     })
   );
   ewLine.rotation.x = -Math.PI / 2;
-  ewLine.position.y = 0.05;
+  ewLine.position.y = 0.1;
   ewLine.renderOrder = 6;
   group.add(ewLine);
 
-  return group;
+  // Präziser projizierter Schattenstreifen + Schattenspitzen-Marker (exakt synchron zur Sonne!)
+  const shadowPivot = new THREE.Group();
+  shadowPivot.position.y = 0.11;
+
+  const shadowBandGeom = new THREE.PlaneGeometry(0.56, 1.0);
+  // Ursprung am Stabfuß (z = 0), wächst in +Z-Richtung des Pivots
+  shadowBandGeom.translate(0, 0.5, 0);
+  shadowBandGeom.rotateX(-Math.PI / 2);
+  const shadowBand = new THREE.Mesh(
+    shadowBandGeom,
+    new THREE.MeshBasicMaterial({
+      color: 0x0f172a,
+      transparent: true,
+      opacity: 0.58,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      polygonOffsetUnits: -4,
+    })
+  );
+  shadowBand.renderOrder = 7;
+  shadowPivot.add(shadowBand);
+
+  const shadowTipMarker = new THREE.Mesh(
+    new THREE.RingGeometry(0.28, 0.58, 24),
+    new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -5,
+      polygonOffsetUnits: -5,
+    })
+  );
+  shadowTipMarker.rotation.x = -Math.PI / 2;
+  shadowTipMarker.renderOrder = 8;
+  shadowPivot.add(shadowTipMarker);
+
+  group.add(shadowPivot);
+
+  function updateShadow(azimuthDeg, elevationDeg) {
+    if (elevationDeg <= 0.5) {
+      shadowPivot.visible = false;
+      return null;
+    }
+    const elRad = THREE.MathUtils.degToRad(elevationDeg);
+    const exactLen = poleHeight / Math.tan(elRad);
+    const clampedLen = Math.min(exactLen, 42);
+
+    // Sonne steht in Richtung (sin(az), -cos(az)) -> Schatten fällt genau entgegengesetzt: (-sin(az), +cos(az))
+    const azRad = THREE.MathUtils.degToRad(azimuthDeg);
+    const sx = -Math.sin(azRad);
+    const sz = Math.cos(azRad);
+
+    shadowPivot.visible = true;
+    // shadowBand liegt lokal entlang -Z (nach rotateX(-PI/2) geht +Y nach -Z!)
+    shadowPivot.rotation.y = Math.atan2(-sx, -sz);
+    shadowBand.scale.set(1, 1, clampedLen);
+    shadowTipMarker.position.set(0, 0.01, -clampedLen);
+    return exactLen;
+  }
+
+  return { group, updateShadow };
 }
 
 /** Erzeugt den geographisch exakten Kompassring am Horizont-Rand (-Z = N, +X = O, +Z = S, -X = W) */
@@ -1074,7 +1172,8 @@ export function createIGSDelmenhorstCampus(options = {}) {
   group.add(trees);
 
   // --- 6. SCHATTENSTAB (GNOMON) AUF DEM SCHULHOF & KOMPASSRING AM HORIZONT ---
-  const gnomonGroup = createGnomonHelper();
+  const gnomon = createGnomonHelper();
+  const gnomonGroup = gnomon.group;
   gnomonGroup.visible = showGnomon;
   group.add(gnomonGroup);
 
@@ -1089,6 +1188,7 @@ export function createIGSDelmenhorstCampus(options = {}) {
     gnomonGroup,
     compassGroup,
     location: IGS_LOCATION,
+    updateGnomonShadow: gnomon.updateShadow,
     setLabelsVisible(v) {
       labelsGroup.visible = Boolean(v);
     },

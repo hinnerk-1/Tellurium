@@ -45,22 +45,25 @@ controls.maxPolarAngle = Math.PI * 0.485;
 controls.target.set(0, 4, 8);
 controls.update();
 
-// --- 4. Beleuchtung (Himmelslicht + gerichtete Test-Sonne mit Schatten) ---
-const hemiLight = new THREE.HemisphereLight(0xcbe6ff, 0x3b4d37, 0.65);
+// --- 4. Beleuchtung (Himmelslicht + gerichtete Test-Sonne mit scharfen Schatten) ---
+const hemiLight = new THREE.HemisphereLight(0xcbe6ff, 0x3b4d37, 0.42);
 scene.add(hemiLight);
 
-const sunLight = new THREE.DirectionalLight(0xfff4dc, 2.35);
+const sunLight = new THREE.DirectionalLight(0xfff4dc, 2.65);
 sunLight.castShadow = true;
 sunLight.shadow.mapSize.set(2048, 2048);
 sunLight.shadow.camera.near = 20;
-sunLight.shadow.camera.far = 700;
-const d = 230;
+sunLight.shadow.camera.far = 620;
+const d = 175;
 sunLight.shadow.camera.left = -d;
 sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d;
 sunLight.shadow.camera.bottom = -d;
-sunLight.shadow.bias = -0.0006;
+sunLight.shadow.bias = -0.0002;
+sunLight.shadow.normalBias = 0.08;
+sunLight.target.position.set(-10, 0, 20);
 scene.add(sunLight);
+scene.add(sunLight.target);
 
 // Kleine Test-Sonnenkugel am Himmel, damit die Lichtrichtung sichtbar ist
 const sunOrb = new THREE.Mesh(
@@ -80,13 +83,13 @@ function updateTestSun(azimuthDeg, elevationDeg) {
   const y = Math.sin(el) * dist;
   const z = -Math.cos(az) * horiz;
 
-  sunLight.position.set(x, y, z);
+  sunLight.position.set(x - 10, y, z + 20);
   sunOrb.position.set(x * 0.92, y * 0.92, z * 0.92);
 
   // Lichtfarbe wärmer bei tiefem Sonnenstand
   const lowFactor = THREE.MathUtils.clamp((elevationDeg - 10) / 35, 0, 1);
   sunLight.color.setRGB(1.0, 0.78 + 0.18 * lowFactor, 0.52 + 0.34 * lowFactor);
-  sunLight.intensity = 1.6 + 0.9 * lowFactor;
+  sunLight.intensity = 1.95 + 0.85 * lowFactor;
 }
 
 // --- 5. IGS Delmenhorst 3D-Campus einbinden ---
@@ -102,7 +105,7 @@ scene.add(campus.group);
 const VIEWS = {
   iso: { pos: new THREE.Vector3(-165, 135, 195), target: new THREE.Vector3(0, 4, 8) },
   top: { pos: new THREE.Vector3(0, 395, 12), target: new THREE.Vector3(0, 0, 12) },
-  yard: { pos: new THREE.Vector3(-34, 24, 54), target: new THREE.Vector3(4, 3, -6) },
+  yard: { pos: new THREE.Vector3(-42, 22, 62), target: new THREE.Vector3(-12, 3, 20) },
   south: { pos: new THREE.Vector3(145, 95, 225), target: new THREE.Vector3(35, 4, 45) },
 };
 
@@ -136,6 +139,7 @@ const ui = {
   azVal: document.getElementById('light-azimuth-val'),
   elSlider: document.getElementById('light-elev'),
   elVal: document.getElementById('light-elev-val'),
+  shadowLenVal: document.getElementById('shadow-len-val'),
   toggleLabels: document.getElementById('toggle-labels'),
   toggleCompass: document.getElementById('toggle-compass'),
   toggleGnomon: document.getElementById('toggle-gnomon'),
@@ -164,6 +168,11 @@ function syncLightFromUI() {
   ui.azVal.textContent = `${compassName(az)} (${az}°)`;
   ui.elVal.textContent = `${el}°`;
   updateTestSun(az, el);
+  const shadowLen = campus.updateGnomonShadow(az, el);
+  if (ui.shadowLenVal) {
+    ui.shadowLenVal.textContent =
+      shadowLen != null ? `${shadowLen.toFixed(1).replace('.', ',')} m` : '–';
+  }
 }
 
 ui.panelToggle.addEventListener('click', () => {
