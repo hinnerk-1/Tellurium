@@ -69,13 +69,16 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x040711);
 
+const initAspect = window.innerWidth / window.innerHeight;
+const portraitFactor = initAspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(initAspect, 0.45)) : 1.0;
+
 const camera = new THREE.PerspectiveCamera(
   45,
-  window.innerWidth / window.innerHeight,
+  initAspect,
   0.1,
-  400
+  450
 );
-camera.position.set(0, 20, 40);
+camera.position.set(0, 20 * portraitFactor, 40 * portraitFactor);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -93,7 +96,7 @@ controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 6.5;
-controls.maxDistance = 92;
+controls.maxDistance = 150;
 controls.maxPolarAngle = Math.PI * 0.92;
 controls.minPolarAngle = Math.PI * 0.06;
 controls.target.set(0, 0, 0);
@@ -241,8 +244,10 @@ function setCameraMode(mode) {
 
   if (mode === 'overview') {
     controls.minDistance = 6.5;
-    controls.maxDistance = 92;
-    camTransition.endOffset.set(0, 20, 40);
+    controls.maxDistance = 150;
+    const aspect = window.innerWidth / window.innerHeight;
+    const pf = aspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(aspect, 0.45)) : 1.0;
+    camTransition.endOffset.set(0, 20 * pf, 40 * pf);
   } else {
     controls.minDistance = 3.2;
     controls.maxDistance = 26;

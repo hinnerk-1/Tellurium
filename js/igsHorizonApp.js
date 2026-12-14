@@ -35,13 +35,16 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1728);
 
+const initAspect = window.innerWidth / window.innerHeight;
+const portraitBoost = initAspect < 0.9 ? 1.35 : 1.0;
+
 const camera = new THREE.PerspectiveCamera(
   46,
-  window.innerWidth / window.innerHeight,
+  initAspect,
   2.0,
   2200
 );
-camera.position.set(-210, 155, 250);
+camera.position.set(-210 * portraitBoost, 155 * portraitBoost, 250 * portraitBoost);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
@@ -111,10 +114,13 @@ const state = {
 
 // --- 6. Kamera-Presets ---
 const VIEWS = {
-  iso: { pos: new THREE.Vector3(-210, 155, 250), target: new THREE.Vector3(-8, 8, 12) },
+  iso: {
+    pos: new THREE.Vector3(-210 * portraitBoost, 155 * portraitBoost, 250 * portraitBoost),
+    target: new THREE.Vector3(-8, 8, 12),
+  },
   yard: { pos: new THREE.Vector3(-64, 28, 76), target: new THREE.Vector3(-22, 4, 26) },
   south: { pos: new THREE.Vector3(0, 72, -265), target: new THREE.Vector3(0, 46, 80) },
-  top: { pos: new THREE.Vector3(0, 440, 14), target: new THREE.Vector3(0, 0, 14) },
+  top: { pos: new THREE.Vector3(0, 440 * portraitBoost, 14), target: new THREE.Vector3(0, 0, 14) },
 };
 
 const camAnim = {
