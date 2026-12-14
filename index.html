@@ -22,6 +22,13 @@
     <div class="hud-meta">
       <span class="hud-season" id="hud-season">Sommersonnenwende (Nord)</span>
       <span class="hud-zenith" id="hud-zenith">Zenit: 23,5° N (Nördl. Wendekreis)</span>
+      <span class="hud-moon" id="hud-moon">
+        <svg id="moon-phase-svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" fill="#1e293b" stroke="#64748b" stroke-width="1.2"></circle>
+          <path id="moon-lit-path" d="" fill="#fde68a"></path>
+        </svg>
+        <span id="hud-moon-label">Mond: –</span>
+      </span>
     </div>
   </header>
 
@@ -170,6 +177,11 @@
             <input type="checkbox" id="toggle-seasons" checked />
             <span class="swatch" style="--swatch:#4ade80"></span>
             <span>Jahreszeiten auf der Ekliptik</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-delmenhorst" checked />
+            <span class="swatch" style="--swatch:#ef4444"></span>
+            <span>Standort Delmenhorst (53,1° N)</span>
           </label>
         </div>
       </section>

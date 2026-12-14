@@ -22,6 +22,7 @@
     <div class="hud-meta">
       <span class="hud-season" id="hud-location">IGS Delmenhorst (53,1° N)</span>
       <span class="hud-zenith" id="hud-riseset">Aufgang 03:39 (NO) · Untergang 20:21 (NW)</span>
+      <span class="hud-lat-note hidden" id="hud-lat-note"></span>
     </div>
 
     <div class="metric-grid" aria-label="Live-Messwerte zur Sonneneinstrahlung">
@@ -153,6 +154,19 @@
             Jahreslauf (12:00)
           </button>
         </div>
+        <div class="section-header compact">
+          <label for="speed-slider">Animationstempo</label>
+          <span class="value-badge" id="speed-value">1,0×</span>
+        </div>
+        <input
+          type="range"
+          id="speed-slider"
+          min="0.25"
+          max="3"
+          step="0.25"
+          value="1"
+          aria-label="Animationsgeschwindigkeit"
+        />
       </section>
 
       <!-- 3. Beobachtungsort (Breitengrad-Vergleich) -->
@@ -222,6 +236,11 @@
             <input type="checkbox" id="toggle-gnomon" checked />
             <span class="swatch" style="--swatch:#ef4444"></span>
             <span>Schattenstab (6 m) &amp; Messkreise</span>
+          </label>
+          <label class="toggle-item">
+            <input type="checkbox" id="toggle-trail" checked />
+            <span class="swatch" style="--swatch:#f97316"></span>
+            <span>Tages-Schattenspur (Gnomon-Kurve)</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-labels" checked />

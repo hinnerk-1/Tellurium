@@ -154,6 +154,8 @@ const ui = {
   hudDate: document.getElementById('hud-date'),
   hudSeason: document.getElementById('hud-season'),
   hudZenith: document.getElementById('hud-zenith'),
+  hudMoonLabel: document.getElementById('hud-moon-label'),
+  moonLitPath: document.getElementById('moon-lit-path'),
   panel: document.getElementById('control-panel'),
   panelToggle: document.getElementById('panel-toggle'),
   daySlider: document.getElementById('day-slider'),
@@ -172,6 +174,7 @@ const ui = {
   toggleTropics: document.getElementById('toggle-tropics'),
   toggleSunRays: document.getElementById('toggle-sunrays'),
   toggleSeasons: document.getElementById('toggle-seasons'),
+  toggleDelmenhorst: document.getElementById('toggle-delmenhorst'),
   horizonLink: document.getElementById('horizon-link'),
   critiqueTrigger: document.getElementById('critique-trigger'),
   critiqueCard: document.getElementById('critique-card'),
@@ -186,6 +189,42 @@ if (window.innerWidth < 680) {
 }
 
 let lastDisplayedDay = -1;
+let lastMoonKey = '';
+
+function updateMoonHUD() {
+  if (!ui.hudMoonLabel || !ui.moonLitPath) return;
+  const mp = system.getMoonPhaseInfo();
+  const pct = Math.round(mp.illumination * 100);
+  const key = `${mp.name}_${pct}`;
+  if (key === lastMoonKey) return;
+  lastMoonKey = key;
+
+  ui.hudMoonLabel.textContent = `${mp.name} (${pct} %)`;
+
+  // Exakte SVG-Beleuchtungsfläche des Mondes (Kreis r = 9.4 um (12, 12))
+  const r = 9.4;
+  if (pct <= 1) {
+    ui.moonLitPath.setAttribute('d', '');
+    return;
+  }
+  if (pct >= 99) {
+    ui.moonLitPath.setAttribute(
+      'd',
+      `M 12 ${12 - r} A ${r} ${r} 0 1 1 12 ${12 + r} A ${r} ${r} 0 1 1 12 ${12 - r} Z`
+    );
+    return;
+  }
+  const cosP = Math.cos(THREE.MathUtils.degToRad(mp.angleDeg));
+  const rx = Math.max(0.01, Math.abs(cosP) * r);
+  const rightLit = mp.waxing; // Zunehmend = rechte Seite beleuchtet (Nordhalbkugel)
+  const outerSweep = rightLit ? 1 : 0;
+  // Terminator-Krümmung: Sichel (cosP > 0) nach außen gewölbt, Gibbous (cosP < 0) nach innen gewölbt
+  const innerSweep = rightLit ? (cosP > 0 ? 0 : 1) : (cosP > 0 ? 1 : 0);
+  ui.moonLitPath.setAttribute(
+    'd',
+    `M 12 ${12 - r} A ${r} ${r} 0 0 ${outerSweep} 12 ${12 + r} A ${rx.toFixed(2)} ${r} 0 0 ${innerSweep} 12 ${12 - r} Z`
+  );
+}
 
 function syncDateUI(force = false) {
   const day = getDayOfYear();
@@ -307,6 +346,7 @@ ui.toggleEquator.addEventListener('change', (e) => system.setHelperVisible('equa
 ui.toggleTropics.addEventListener('change', (e) => system.setHelperVisible('tropics', e.target.checked));
 ui.toggleSunRays.addEventListener('change', (e) => system.setHelperVisible('sunRays', e.target.checked));
 ui.toggleSeasons.addEventListener('change', (e) => system.setHelperVisible('seasons', e.target.checked));
+ui.toggleDelmenhorst.addEventListener('change', (e) => system.setHelperVisible('delmenhorst', e.target.checked));
 
 // Modellkritik-Overlay
 function setCritiqueOpen(open) {
@@ -410,6 +450,7 @@ function animate(now) {
 
   controls.update();
   syncDateUI(false);
+  updateMoonHUD();
 
   renderer.render(scene, camera);
 }

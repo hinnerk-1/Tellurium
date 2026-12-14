@@ -12,6 +12,7 @@
 
 import * as THREE from '../vendor/three/three.module.min.js';
 import { createLabelSprite } from './fallbacks.js';
+import { computeSunPosition } from './solarAstronomy.js';
 
 export const IGS_LOCATION = {
   name: 'IGS Delmenhorst',
@@ -801,6 +802,91 @@ function createGnomonHelper() {
 
   group.add(shadowPivot);
 
+  // Tages-Schattenspur am Boden (Weg der Schattenspitze von morgens bis abends)
+  const trailGroup = new THREE.Group();
+  trailGroup.position.y = 0.12;
+  group.add(trailGroup);
+
+  const trailLineMat = new THREE.LineBasicMaterial({
+    color: 0xf97316,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: false,
+  });
+  const trailTubeMat = new THREE.MeshBasicMaterial({
+    color: 0xf97316,
+    transparent: true,
+    opacity: 0.88,
+    depthWrite: false,
+  });
+  const noonDotMat = new THREE.MeshBasicMaterial({
+    color: 0xf97316,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -5,
+    polygonOffsetUnits: -5,
+  });
+
+  let lastTrailKey = '';
+
+  function updateShadowTrail(latDeg, dayOfYear) {
+    const roundedDay = Math.floor(((dayOfYear - 1) % 365 + 365) % 365) + 1;
+    const key = `${latDeg.toFixed(3)}_${roundedDay}`;
+    if (key === lastTrailKey) return;
+    lastTrailKey = key;
+
+    while (trailGroup.children.length > 0) {
+      const c = trailGroup.children[0];
+      trailGroup.remove(c);
+      if (c.geometry) c.geometry.dispose();
+    }
+
+    const pts = [];
+    const maxShadowDist = 44;
+    for (let m = 0; m <= 1440; m += 10) {
+      const h = m / 60;
+      const sun = computeSunPosition(latDeg, roundedDay, h);
+      if (sun.elevationDeg < 6.5) continue;
+      const len = poleHeight / Math.tan(THREE.MathUtils.degToRad(sun.elevationDeg));
+      if (len > maxShadowDist) continue;
+      const az = THREE.MathUtils.degToRad(sun.azimuthDeg);
+      const sx = -Math.sin(az) * len;
+      const sz = Math.cos(az) * len;
+      pts.push(new THREE.Vector3(sx, 0, sz));
+    }
+
+    if (pts.length >= 2) {
+      const lineGeom = new THREE.BufferGeometry().setFromPoints(pts);
+      const line = new THREE.Line(lineGeom, trailLineMat);
+      line.renderOrder = 7;
+      trailGroup.add(line);
+
+      // Zusätzlich ein dezentes Band (Tube) für gute Erkennbarkeit auf iPads/Retina
+      const curve = new THREE.CatmullRomCurve3(pts);
+      const tube = new THREE.Mesh(
+        new THREE.TubeGeometry(curve, Math.min(96, pts.length * 2), 0.14, 6, false),
+        trailTubeMat
+      );
+      tube.renderOrder = 7;
+      trailGroup.add(tube);
+    }
+
+    // 12:00-Mittagsschattenpunkt besonders markieren
+    const noonSun = computeSunPosition(latDeg, roundedDay, 12.0);
+    if (noonSun.elevationDeg >= 6.5) {
+      const noonLen = poleHeight / Math.tan(THREE.MathUtils.degToRad(noonSun.elevationDeg));
+      if (noonLen <= maxShadowDist) {
+        const az = THREE.MathUtils.degToRad(noonSun.azimuthDeg);
+        const dot = new THREE.Mesh(new THREE.CircleGeometry(0.45, 20), noonDotMat);
+        dot.rotation.x = -Math.PI / 2;
+        dot.position.set(-Math.sin(az) * noonLen, 0.01, Math.cos(az) * noonLen);
+        dot.renderOrder = 8;
+        trailGroup.add(dot);
+      }
+    }
+  }
+
   function updateShadow(azimuthDeg, elevationDeg) {
     if (elevationDeg <= 0.5) {
       shadowPivot.visible = false;
@@ -823,7 +909,7 @@ function createGnomonHelper() {
     return exactLen;
   }
 
-  return { group, updateShadow };
+  return { group, trailGroup, updateShadow, updateShadowTrail };
 }
 
 /** Erzeugt den geographisch exakten Kompassring am Horizont-Rand (-Z = N, +X = O, +Z = S, -X = W) */
@@ -1182,11 +1268,15 @@ export function createIGSDelmenhorstCampus(options = {}) {
     compassGroup,
     location: IGS_LOCATION,
     updateGnomonShadow: gnomon.updateShadow,
+    updateShadowTrail: gnomon.updateShadowTrail,
     setLabelsVisible(v) {
       labelsGroup.visible = Boolean(v);
     },
     setGnomonVisible(v) {
       gnomonGroup.visible = Boolean(v);
+    },
+    setShadowTrailVisible(v) {
+      gnomon.trailGroup.visible = Boolean(v);
     },
     setCompassVisible(v) {
       compassGroup.visible = Boolean(v);

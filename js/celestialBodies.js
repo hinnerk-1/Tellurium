@@ -249,6 +249,63 @@ function createLatitudeRing(sphereRadius, latDeg, color, tubeRadius = 0.016, opa
   return mesh;
 }
 
+/** Erzeugt den Standort-Pin für Delmenhorst (53,05° N, 8,65° O) direkt auf dem Erdglobus */
+function createDelmenhorstPin(earthRadius) {
+  const latRad = THREE.MathUtils.degToRad(53.0505);
+  const lonRad = THREE.MathUtils.degToRad(8.6496);
+
+  // Exakte SphereGeometry-Oberflächenkoordinaten für (lat, lon)
+  const dir = new THREE.Vector3(
+    Math.cos(latRad) * Math.cos(lonRad),
+    Math.sin(latRad),
+    -Math.cos(latRad) * Math.sin(lonRad)
+  ).normalize();
+
+  const pinGroup = new THREE.Group();
+  const basePos = dir.clone().multiplyScalar(earthRadius + 0.01);
+  pinGroup.position.copy(basePos);
+  pinGroup.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+
+  // Leuchtender Pin-Stab + Kopf
+  const stemLen = 0.38;
+  const stem = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.014, 0.014, stemLen, 8),
+    new THREE.MeshBasicMaterial({ color: 0xfef08a })
+  );
+  stem.position.y = stemLen * 0.5;
+  pinGroup.add(stem);
+
+  const head = new THREE.Mesh(
+    new THREE.SphereGeometry(0.055, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xef4444 })
+  );
+  head.position.y = stemLen;
+  pinGroup.add(head);
+
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.05, 0.095, 20),
+    new THREE.MeshBasicMaterial({
+      color: 0xfde047,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.9,
+    })
+  );
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 0.02;
+  pinGroup.add(ring);
+
+  const label = createLabelSprite('Delmenhorst', {
+    accent: '#ef4444',
+    scale: 1.15,
+    fontSize: 28,
+  });
+  label.position.set(0, stemLen + 0.24, 0);
+  pinGroup.add(label);
+
+  return pinGroup;
+}
+
 /** Erzeugt die Erdachse (Stab + Nord-/Südpol-Markierungen) */
 function createAxisHelper(earthRadius) {
   const group = new THREE.Group();
@@ -697,6 +754,10 @@ export function createCelestialSystem(scene) {
   const earthMesh = new THREE.Mesh(earthGeom, earthMat);
   earthTiltGroup.add(earthMesh);
 
+  // Standort-Pin Delmenhorst (53,1° N, 8,6° O) dreht sich mit der Erde mit!
+  const delmenhorstHelper = createDelmenhorstPin(MODEL.EARTH_RADIUS);
+  earthMesh.add(delmenhorstHelper);
+
   // Wolkenschicht (1 % größer, leicht schneller rotierend)
   const cloudsGeom = new THREE.SphereGeometry(
     MODEL.EARTH_RADIUS * 1.01,
@@ -800,14 +861,16 @@ export function createCelestialSystem(scene) {
     tropics: tropicsHelper,
     sunRays: sunRaysHelper,
     seasons: seasonMarkersHelper,
+    delmenhorst: delmenhorstHelper,
   };
 
-  // Standard-Zustand: Erdachse, Äquator, Wendekreise, Jahreszeiten sichtbar; Sonnenstrahlen zuschaltbar
+  // Standard-Zustand: alle didaktischen Hilfselemente sichtbar
   helpers.axis.visible = true;
   helpers.equator.visible = true;
   helpers.tropics.visible = true;
   helpers.sunRays.visible = true;
   helpers.seasons.visible = true;
+  helpers.delmenhorst.visible = true;
 
   /**
    * Aktualisiert alle Positionen und Rotationen anhand der Simulationszeit.
@@ -840,6 +903,54 @@ export function createCelestialSystem(scene) {
     return earthOrbitAnchor.getWorldPosition(targetVec);
   }
 
+  const _earthPos = new THREE.Vector3();
+  const _moonPos = new THREE.Vector3();
+
+  /** Berechnet die aktuelle Mondphase aus der realen 3D-Sonne-Erde-Mond-Geometrie */
+  function getMoonPhaseInfo() {
+    earthOrbitAnchor.getWorldPosition(_earthPos);
+    moonMesh.getWorldPosition(_moonPos);
+
+    // Vektor Erde -> Sonne (Sonne im Ursprung) und Erde -> Mond in der Ekliptik (XZ)
+    const sx = -_earthPos.x;
+    const sz = -_earthPos.z;
+    const sLen = Math.hypot(sx, sz) || 1;
+    const mx = _moonPos.x - _earthPos.x;
+    const mz = _moonPos.z - _earthPos.z;
+    const mLen = Math.hypot(mx, mz) || 1;
+
+    const usx = sx / sLen;
+    const usz = sz / sLen;
+    const umx = mx / mLen;
+    const umz = mz / mLen;
+
+    const dot = usx * umx + usz * umz;
+    // Gegen den Uhrzeigersinn von +Y gesehen: 0° Neumond -> 90° Erstes Viertel -> 180° Vollmond -> 270° Letztes Viertel
+    const crossY = usz * umx - usx * umz;
+    let angleDeg = THREE.MathUtils.radToDeg(Math.atan2(crossY, dot));
+    if (angleDeg < 0) angleDeg += 360;
+
+    const illumination = (1 - Math.cos(THREE.MathUtils.degToRad(angleDeg))) * 0.5;
+    const names = [
+      'Neumond',
+      'Zunehmende Sichel',
+      'Erstes Viertel',
+      'Zunehmender Mond',
+      'Vollmond',
+      'Abnehmender Mond',
+      'Letztes Viertel',
+      'Abnehmende Sichel',
+    ];
+    const phaseIndex = Math.round(angleDeg / 45) % 8;
+
+    return {
+      angleDeg,
+      illumination,
+      name: names[phaseIndex],
+      waxing: angleDeg < 180,
+    };
+  }
+
   function setHelperVisible(key, visible) {
     if (helpers[key]) {
       helpers[key].visible = Boolean(visible);
@@ -853,6 +964,7 @@ export function createCelestialSystem(scene) {
     helpers,
     update,
     getEarthWorldPosition,
+    getMoonPhaseInfo,
     setHelperVisible,
   };
 }

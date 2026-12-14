@@ -132,6 +132,27 @@ body {
   font-size: 11.5px;
 }
 
+.hud-moon {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: #e2e8f0;
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-lat-note {
+  margin-top: 4px;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(251, 191, 36, 0.35);
+  color: #fde68a;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
 .hud-wide {
   max-width: min(370px, calc(100vw - 180px));
 }

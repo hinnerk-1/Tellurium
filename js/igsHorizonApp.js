@@ -104,12 +104,14 @@ const skySystem = createSkyDomeSystem(scene, {
 
 // --- 5. Simulationszustand ---
 const state = {
+  latId: LATITUDE_PRESETS[0].id,
   latDeg: LATITUDE_PRESETS[0].lat,
   locationName: LATITUDE_PRESETS[0].label,
   dayOfYear: initialDay,
   solarTimeHours: 12.0, // Wahre Sonnenzeit (12:00 = Mittag)
   isPlaying: false,
   animMode: 'day', // 'day' (Tageslauf 0..24h) | 'year' (Jahreslauf bei fester Uhrzeit, z. B. 12:00)
+  speedFactor: 1.0,
 };
 
 // --- 6. Kamera-Presets ---
@@ -148,6 +150,7 @@ function goToView(key) {
 const ui = {
   hudDateTime: document.getElementById('hud-datetime'),
   hudLocation: document.getElementById('hud-location'),
+  hudLatNote: document.getElementById('hud-lat-note'),
   metricElev: document.getElementById('metric-elev'),
   metricDaylen: document.getElementById('metric-daylen'),
   metricShadow: document.getElementById('metric-shadow'),
@@ -171,6 +174,8 @@ const ui = {
   noonBtn: document.getElementById('btn-noon'),
   modeDayBtn: document.getElementById('mode-day'),
   modeYearBtn: document.getElementById('mode-year'),
+  speedSlider: document.getElementById('speed-slider'),
+  speedValue: document.getElementById('speed-value'),
 
   latSelect: document.getElementById('lat-select'),
   viewButtons: Array.from(document.querySelectorAll('.view-btn')),
@@ -179,6 +184,7 @@ const ui = {
   toggleBeam: document.getElementById('toggle-beam'),
   toggleGrid: document.getElementById('toggle-grid'),
   toggleGnomon: document.getElementById('toggle-gnomon'),
+  toggleTrail: document.getElementById('toggle-trail'),
   toggleLabels: document.getElementById('toggle-labels'),
   toggleCompass: document.getElementById('toggle-compass'),
 
@@ -243,8 +249,9 @@ function syncSimulation() {
     hemiLight.color.setRGB(0.28, 0.38, 0.62);
   }
 
-  // Gnomon-Schatten aktualisieren
+  // Gnomon-Schatten & Tages-Schattenspur aktualisieren
   const shadowLen = campus.updateGnomonShadow(sunPos.azimuthDeg, sunPos.elevationDeg);
+  campus.updateShadowTrail(state.latDeg, roundedDay);
 
   // Tages-Zusammenfassung nur bei Änderung von Tag/Breite neu berechnen
   const summaryKey = `${state.latDeg.toFixed(3)}_${roundedDay}`;
@@ -291,6 +298,13 @@ function syncSimulation() {
   ui.timeValue.textContent = `${timeStr} Uhr`;
   ui.hudDateTime.textContent = `${formatDayOfYearDE(roundedDay, false)} · ${timeStr} Uhr`;
   ui.hudLocation.textContent = state.locationName;
+  if (ui.hudLatNote) {
+    const isRef = state.latId !== 'delmenhorst';
+    ui.hudLatNote.classList.toggle('hidden', !isRef);
+    if (isRef) {
+      ui.hudLatNote.textContent = `Hinweis: IGS-Gebäude dient als Referenzmodell bei ${state.locationName}`;
+    }
+  }
 
   if (sunPos.elevationDeg > 0) {
     const elevStr = sunPos.elevationDeg.toFixed(1).replace('.', ',');
@@ -350,9 +364,15 @@ ui.modeYearBtn.addEventListener('click', () => {
   syncSimulation();
 });
 
+ui.speedSlider.addEventListener('input', (e) => {
+  state.speedFactor = Number(e.target.value);
+  ui.speedValue.textContent = `${state.speedFactor.toFixed(2).replace(/0$/, '').replace('.', ',')}×`;
+});
+
 ui.latSelect.addEventListener('change', (e) => {
   const preset = LATITUDE_PRESETS.find((p) => p.id === e.target.value);
   if (!preset) return;
+  state.latId = preset.id;
   state.latDeg = preset.lat;
   state.locationName = preset.label;
   lastSummaryKey = '';
@@ -374,6 +394,7 @@ ui.toggleBeam.addEventListener('change', (e) => {
 });
 ui.toggleGrid.addEventListener('change', (e) => skySystem.setGridVisible(e.target.checked));
 ui.toggleGnomon.addEventListener('change', (e) => campus.setGnomonVisible(e.target.checked));
+ui.toggleTrail.addEventListener('change', (e) => campus.setShadowTrailVisible(e.target.checked));
 ui.toggleLabels.addEventListener('change', (e) => campus.setLabelsVisible(e.target.checked));
 ui.toggleCompass.addEventListener('change', (e) => campus.setCompassVisible(e.target.checked));
 
@@ -422,12 +443,12 @@ function animate(now) {
 
   if (state.isPlaying) {
     if (state.animMode === 'day') {
-      // Sanfter Tageslauf (~3,2 Stunden pro Sekunde; Nachtphase etwas zügiger überspringen)
-      const rate = state.solarTimeHours < 3 || state.solarTimeHours > 21 ? 6.0 : 2.8;
-      state.solarTimeHours = (state.solarTimeHours + rate * dt) % 24;
+      // Sanfter Tageslauf, skaliert über Tempo-Regler (Nachtphase etwas zügiger)
+      const baseRate = state.solarTimeHours < 3 || state.solarTimeHours > 21 ? 6.0 : 2.8;
+      state.solarTimeHours = (state.solarTimeHours + baseRate * state.speedFactor * dt) % 24;
     } else {
       // Jahreslauf bei fester Uhrzeit (z. B. immer 12:00 Mittag!)
-      state.dayOfYear = ((state.dayOfYear - 1 + 42 * dt) % 365) + 1;
+      state.dayOfYear = ((state.dayOfYear - 1 + 42 * state.speedFactor * dt) % 365) + 1;
     }
     syncSimulation();
   }
