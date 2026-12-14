@@ -1043,7 +1043,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'hauptgebaeude',
       label: 'Hauptgebäude',
-      sub: 'IGS Delmenhorst',
       accent: '#f87171',
       height: 8.2,
       wallMat: schoolBrickMat,
@@ -1051,7 +1050,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'mitteltrakt',
       label: 'Mitteltrakt',
-      sub: 'Klassen- & Fachräume',
       accent: '#fb923c',
       height: 7.6,
       wallMat: schoolBrickMat,
@@ -1059,7 +1057,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'mensa',
       label: 'Mensa',
-      sub: 'Schlemmertempel',
       accent: '#facc15',
       height: 6.2,
       wallMat: mensaMat,
@@ -1067,7 +1064,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'suedtrakt',
       label: 'Südtrakt',
-      sub: 'Unterrichtsgebäude',
       accent: '#fb923c',
       height: 7.2,
       wallMat: schoolBrickMat,
@@ -1075,7 +1071,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'turnhalleGross',
       label: 'Große Turnhalle',
-      sub: 'Pestalozzi-Sporthalle',
       accent: '#38bdf8',
       height: 9.2,
       wallMat: gymMat,
@@ -1083,7 +1078,6 @@ export function createIGSDelmenhorstCampus(options = {}) {
     {
       key: 'turnhalleKlein',
       label: 'Kleine Turnhalle',
-      sub: 'Sporthalle Nord',
       accent: '#38bdf8',
       height: 7.2,
       wallMat: gymMat,
@@ -1111,27 +1105,25 @@ export function createIGSDelmenhorstCampus(options = {}) {
     group.add(bGroup);
     buildings[def.key] = bGroup;
 
-    // 3D-Gebäudelabel
+    // Kompaktes 3D-Gebäudelabel ohne Untertitel
     const [cx, cz] = polyCentroid(poly);
     const labelSprite = createLabelSprite(def.label, {
-      subtext: def.sub,
       accent: def.accent,
-      scale: 22,
-      fontSize: 27,
+      scale: 18,
+      fontSize: 28,
     });
-    labelSprite.position.set(cx, def.height + 6.5, cz);
+    labelSprite.position.set(cx, def.height + 5.5, cz);
     labelsGroup.add(labelSprite);
   }
 
   // Sportplatz-Label im Süden
   const [sx, sz] = polyCentroid(GROUND_POLYGONS.soccerPitch);
   const sportLabel = createLabelSprite('Sportanlage', {
-    subtext: 'Laufbahn & Spielfeld',
     accent: '#4ade80',
-    scale: 22,
-    fontSize: 27,
+    scale: 18,
+    fontSize: 28,
   });
-  sportLabel.position.set(sx, 7.5, sz);
+  sportLabel.position.set(sx, 6.5, sz);
   labelsGroup.add(sportLabel);
 
   group.add(labelsGroup);
