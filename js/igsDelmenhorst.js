@@ -1042,14 +1042,14 @@ export function createIGSDelmenhorstCampus(options = {}) {
   const buildingDefs = [
     {
       key: 'hauptgebaeude',
-      label: 'Hauptgebäude',
+      label: 'IGS Delmenhorst',
       accent: '#f87171',
       height: 8.2,
       wallMat: schoolBrickMat,
     },
     {
       key: 'mitteltrakt',
-      label: 'Mitteltrakt',
+      label: 'D-Trakt',
       accent: '#fb923c',
       height: 7.6,
       wallMat: schoolBrickMat,
@@ -1063,7 +1063,7 @@ export function createIGSDelmenhorstCampus(options = {}) {
     },
     {
       key: 'suedtrakt',
-      label: 'Südtrakt',
+      label: 'Pavillon',
       accent: '#fb923c',
       height: 7.2,
       wallMat: schoolBrickMat,
