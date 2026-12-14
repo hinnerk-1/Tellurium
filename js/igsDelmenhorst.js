@@ -568,8 +568,9 @@ function createCampusTrees(buildingPolys, exclusionPolys, horizonRadius) {
 
   const isBlocked = (x, z, minClear = 5.5) => {
     if (Math.hypot(x, z) > horizonRadius - 12) return true;
-    // Schattenstab-Messfeld (r = 18 m um den Gnomon) komplett baumfrei halten!
+    // Schattenstab-Messfeld (r = 18 m) & Lichtbündel-Messfläche (r = 10 m) baumfrei halten!
     if (Math.hypot(x - IGS_LOCATION.gnomonPos.x, z - IGS_LOCATION.gnomonPos.z) < 18) return true;
+    if (Math.hypot(x - (-29), z - 24) < 10) return true;
     for (const poly of [...buildingPolys, ...exclusionPolys]) {
       if (pointInPoly([x, z], poly)) return true;
       for (const [px, pz] of poly) {

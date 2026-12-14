@@ -103,10 +103,15 @@ controls.update();
 const system = createCelestialSystem(scene);
 
 // --- 4. Simulationszustand ---
+const urlParams = new URLSearchParams(window.location.search);
+const urlDay = Number(urlParams.get('day'));
+const initialDay =
+  Number.isFinite(urlDay) && urlDay >= 1 && urlDay <= 365 ? Math.round(urlDay) : 172;
+
 const state = {
   isPlaying: true,
-  // Start auf Sommersonnenwende (21. Juni = Tag 172): Achsneigung zur Sonne sofort erkennbar!
-  totalDays: 172,
+  // Standard: Sommersonnenwende (21. Juni = Tag 172) bzw. übernommenes Datum aus Horizont-Ansicht
+  totalDays: initialDay,
   speedDaysPerSec: 8,
   earthSpinRad: 0.4,
   cloudDriftRad: 0,
@@ -164,6 +169,7 @@ const ui = {
   toggleTropics: document.getElementById('toggle-tropics'),
   toggleSunRays: document.getElementById('toggle-sunrays'),
   toggleSeasons: document.getElementById('toggle-seasons'),
+  horizonLink: document.getElementById('horizon-link'),
   critiqueTrigger: document.getElementById('critique-trigger'),
   critiqueCard: document.getElementById('critique-card'),
   critiqueClose: document.getElementById('critique-close'),
@@ -198,6 +204,10 @@ function syncDateUI(force = false) {
       365 - Math.abs(roundedDay - targetDay)
     );
     btn.classList.toggle('is-active', diff <= 4);
+  }
+
+  if (ui.horizonLink) {
+    ui.horizonLink.href = `./igs-delmenhorst.html?day=${roundedDay}`;
   }
 }
 
