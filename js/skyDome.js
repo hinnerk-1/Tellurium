@@ -5,7 +5,7 @@
  */
 
 import * as THREE from '../vendor/three/three.module.min.js';
-import { createSunGlowTexture, createLabelSprite } from './fallbacks.js';
+import { createSunGlowTexture, createStarSpriteTexture, createLabelSprite } from './fallbacks.js';
 import {
   computeSunPosition,
   computeDaySummary,
@@ -49,15 +49,16 @@ function disposeGroup(group) {
   }
 }
 
-/** Dynamische Himmels-Atmosphärenkuppel (Tag / Dämmerung / Sternennacht, 100 % GLSL) */
+/** Dynamische Himmels-Atmosphärenkuppel mit Sonnen-Streulicht, leichten Cirruswolken & Sternen */
 function createSkyAtmosphere() {
   const uniforms = {
     uSunDir: { value: new THREE.Vector3(0, 0.7, 0.7) },
     uZenithColor: { value: new THREE.Color(0x1f62b5) },
-    uHorizonColor: { value: new THREE.Color(0x9bd0f7) },
-    uGroundColor: { value: new THREE.Color(0x0b1422) },
-    uTwilightColor: { value: new THREE.Color(0xff8c42) },
+    uHorizonColor: { value: new THREE.Color(0xa6d8fa) },
+    uGroundColor: { value: new THREE.Color(0x132238) },
+    uTwilightColor: { value: new THREE.Color(0xff8e47) },
     uTwilightStrength: { value: 0.0 },
+    uDayFactor: { value: 1.0 },
   };
 
   const mat = new THREE.ShaderMaterial({
@@ -79,24 +80,64 @@ function createSkyAtmosphere() {
       uniform vec3 uGroundColor;
       uniform vec3 uTwilightColor;
       uniform float uTwilightStrength;
+      uniform float uDayFactor;
       varying vec3 vWorldDir;
+
+      float hash2(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+      }
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(hash2(i), hash2(i + vec2(1.0, 0.0)), f.x),
+          mix(hash2(i + vec2(0.0, 1.0)), hash2(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+      float fbm2(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        for (int i = 0; i < 4; i++) {
+          v += a * noise2(p);
+          p *= 2.04;
+          a *= 0.5;
+        }
+        return v;
+      }
 
       void main() {
         vec3 d = normalize(vWorldDir);
+        vec3 s = normalize(uSunDir);
         float h = d.y;
 
         vec3 sky;
         if (h >= 0.0) {
-          float t = pow(clamp(h, 0.0, 1.0), 0.55);
+          float t = pow(clamp(h, 0.0, 1.0), 0.52);
           sky = mix(uHorizonColor, uZenithColor, t);
 
+          // Mie-Streulicht / atmosphärischer Sonnenschein um die Sonne herum
+          float sunCos = max(dot(d, s), 0.0);
+          vec3 haloCol = mix(vec3(1.0, 0.78, 0.48), vec3(1.0, 0.96, 0.86), uDayFactor);
+          sky += haloCol * (0.28 * pow(sunCos, 6.0) + 0.45 * pow(sunCos, 42.0)) * smoothstep(-0.08, 0.14, s.y);
+
           // Warmer Dämmerungs-Horizont Richtung Sonne
-          float sunAlign = max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(uSunDir.x, 0.0, uSunDir.z))), 0.0);
-          float horizonBand = exp(-h * 5.2);
-          sky = mix(sky, uTwilightColor, uTwilightStrength * horizonBand * (0.35 + 0.65 * pow(sunAlign, 2.2)));
+          float sunAlign = max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(s.x, 0.0, s.z))), 0.0);
+          float horizonBand = exp(-h * 4.8);
+          sky = mix(sky, uTwilightColor, uTwilightStrength * horizonBand * (0.35 + 0.65 * pow(sunAlign, 2.0)));
+
+          // Zarte hohe Cirrus-Schleierwolken am Tageshimmel
+          if (h > 0.04 && uDayFactor > 0.05) {
+            vec2 cloudUv = d.xz / (h + 0.22) * 1.45;
+            float cl = fbm2(cloudUv + vec2(2.4, -1.7));
+            float wisp = smoothstep(0.56, 0.84, cl) * smoothstep(0.04, 0.25, h) * (1.0 - smoothstep(0.65, 0.98, h));
+            vec3 cloudCol = mix(vec3(1.0, 0.84, 0.68), vec3(0.98, 0.99, 1.0), uDayFactor);
+            sky = mix(sky, cloudCol, wisp * 0.34 * uDayFactor);
+          }
         } else {
           float g = smoothstep(0.0, 0.35, -h);
-          sky = mix(uHorizonColor * 0.88, uGroundColor, g);
+          sky = mix(uHorizonColor * 0.9, uGroundColor, g);
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -107,8 +148,8 @@ function createSkyAtmosphere() {
   const mesh = new THREE.Mesh(new THREE.SphereGeometry(920, 36, 24), mat);
   mesh.renderOrder = -10;
 
-  // Sternenhimmel (blendet bei Nacht sanft ein)
-  const starCount = 900;
+  // Weiche runde Sterne (blenden bei Nacht sanft ein)
+  const starCount = 1100;
   const positions = new Float32Array(starCount * 3);
   let seed = 918273;
   const rand = () => {
@@ -117,7 +158,7 @@ function createSkyAtmosphere() {
   };
   for (let i = 0; i < starCount; i++) {
     const theta = rand() * Math.PI * 2;
-    const u = rand(); // nur obere Halbkugel (y > 0.04)
+    const u = rand();
     const y = 0.04 + u * 0.96;
     const rHoriz = Math.sqrt(Math.max(0, 1 - y * y));
     const R = 860;
@@ -128,10 +169,12 @@ function createSkyAtmosphere() {
   const starGeom = new THREE.BufferGeometry();
   starGeom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const starMat = new THREE.PointsMaterial({
-    color: 0xe2ecff,
-    size: 2.6,
+    color: 0xe6f0ff,
+    map: createStarSpriteTexture(),
+    size: 5.5,
     transparent: true,
     opacity: 0.0,
+    blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const stars = new THREE.Points(starGeom, starMat);
@@ -609,13 +652,14 @@ export function createSkyDomeSystem(scene, options = {}) {
     const nightT = 1 - THREE.MathUtils.smoothstep(el, -10, 2);
 
     sky.uniforms.uZenithColor.value
-      .setRGB(0.03, 0.06, 0.14)
-      .lerp(new THREE.Color(0x1e60b4), dayT);
+      .setRGB(0.055, 0.095, 0.19)
+      .lerp(new THREE.Color(0x1f64ba), dayT);
     sky.uniforms.uHorizonColor.value
-      .setRGB(0.06, 0.1, 0.2)
-      .lerp(new THREE.Color(0x9ed2f7), dayT);
+      .setRGB(0.09, 0.14, 0.26)
+      .lerp(new THREE.Color(0xaad9fb), dayT);
+    sky.uniforms.uDayFactor.value = dayT;
     sky.uniforms.uTwilightStrength.value = twilightT * 0.85;
-    sky.starMat.opacity = nightT * 0.85;
+    sky.starMat.opacity = nightT * 0.9;
 
     // 3. Einfallswinkel-Lichtbündel aktualisieren
     if (beamUserVisible) {

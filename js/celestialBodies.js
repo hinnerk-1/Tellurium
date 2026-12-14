@@ -13,6 +13,7 @@ import {
   createMoonFallback,
   createSunFallback,
   createSunGlowTexture,
+  createStarSpriteTexture,
   createLabelSprite,
 } from './fallbacks.js';
 
@@ -498,63 +499,131 @@ function createAtmosphereMesh(earthRadius) {
 }
 
 /**
- * Erzeugt einen leichtgewichtigen Sternenhintergrund ohne externe Texturen.
+ * Erzeugt einen helleren, tiefenreichen Weltraum-Hintergrund (tiefes Saphir-/Indigoblau
+ * mit zartem Milchstraßen-Band) plus weich leuchtende Sterne ohne externe Texturen.
  */
 function createStarfield() {
-  const count = 1400;
-  const positions = new Float32Array(count * 3);
-  const colors = new Float32Array(count * 3);
+  const group = new THREE.Group();
 
-  // Deterministischer Seed
-  let seed = 421337;
-  const rand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
+  // 1. Kosmische Hintergrund-Kuppel (heller, plastischer Weltraum mit Milchstraßen-Schimmer)
+  const spaceDome = new THREE.Mesh(
+    new THREE.SphereGeometry(260, 32, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      vertexShader: /* glsl */ `
+        varying vec3 vDir;
+        void main() {
+          vDir = normalize(position);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+      fragmentShader: /* glsl */ `
+        varying vec3 vDir;
+        float hash(vec3 p) {
+          p = fract(p * 0.3183099 + 0.1);
+          p *= 17.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+        float noise(vec3 x) {
+          vec3 i = floor(x);
+          vec3 f = fract(x);
+          f = f * f * (3.0 - 2.0 * f);
+          return mix(
+            mix(mix(hash(i + vec3(0,0,0)), hash(i + vec3(1,0,0)), f.x),
+                mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+            mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x),
+                mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y),
+            f.z
+          );
+        }
+        void main() {
+          vec3 d = normalize(vDir);
+          // Sanfter Basisverlauf: helleres Mitternachts-Indigo statt tiefschwarz
+          vec3 deepBlue = vec3(0.055, 0.09, 0.175);
+          vec3 horizonNebula = vec3(0.095, 0.155, 0.285);
+          vec3 col = mix(deepBlue, horizonNebula, exp(-abs(d.y) * 2.4));
+
+          // Schräges Milchstraßen-Band mit zarter Nebelstruktur
+          vec3 mwAxis = normalize(vec3(0.32, 0.85, -0.42));
+          float band = exp(-pow(dot(d, mwAxis) * 3.4, 2.0));
+          float n1 = noise(d * 5.5);
+          float n2 = noise(d * 11.5);
+          float cloud = n1 * 0.65 + n2 * 0.35;
+          vec3 mwColor = mix(vec3(0.14, 0.22, 0.40), vec3(0.24, 0.32, 0.52), cloud);
+          col += mwColor * band * (0.42 + 0.58 * cloud);
+
+          // Dezente warme/türkise Tiefenraum-Akzente
+          float accent = smoothstep(0.55, 0.9, noise(d * 3.8 + 4.2));
+          col += vec3(0.05, 0.08, 0.14) * accent;
+
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `,
+    })
+  );
+  spaceDome.renderOrder = -20;
+  group.add(spaceDome);
+
+  // 2. Weiche runde Sterne (2000 Sterne in zwei Helligkeitsebenen)
+  const starTex = createStarSpriteTexture();
+  const makeStarLayer = (count, size, opacity, seedStart) => {
+    const positions = new Float32Array(count * 3);
+    const colors = new Float32Array(count * 3);
+    let seed = seedStart;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    for (let i = 0; i < count; i++) {
+      const u = rand();
+      const v = rand();
+      const theta = u * 2 * Math.PI;
+      const phi = Math.acos(2 * v - 1);
+      const r = 140 + rand() * 85;
+
+      positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+      positions[i * 3 + 1] = r * Math.cos(phi);
+      positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+      const tint = rand();
+      const brightness = 0.68 + rand() * 0.32;
+      if (tint < 0.28) {
+        colors[i * 3] = 0.78 * brightness;
+        colors[i * 3 + 1] = 0.89 * brightness;
+        colors[i * 3 + 2] = 1.0 * brightness;
+      } else if (tint > 0.8) {
+        colors[i * 3] = 1.0 * brightness;
+        colors[i * 3 + 1] = 0.91 * brightness;
+        colors[i * 3 + 2] = 0.74 * brightness;
+      } else {
+        colors[i * 3] = brightness;
+        colors[i * 3 + 1] = brightness;
+        colors[i * 3 + 2] = brightness;
+      }
+    }
+
+    const geom = new THREE.BufferGeometry();
+    geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+    const mat = new THREE.PointsMaterial({
+      size,
+      map: starTex,
+      vertexColors: true,
+      transparent: true,
+      opacity,
+      blending: THREE.AdditiveBlending,
+      sizeAttenuation: true,
+      depthWrite: false,
+    });
+    return new THREE.Points(geom, mat);
   };
 
-  for (let i = 0; i < count; i++) {
-    const u = rand();
-    const v = rand();
-    const theta = u * 2 * Math.PI;
-    const phi = Math.acos(2 * v - 1);
-    const r = 135 + rand() * 55;
-
-    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-    positions[i * 3 + 1] = r * Math.cos(phi);
-    positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
-
-    // Leichte Farbtemperatur-Varianz (bläulich, weiß, warmgelb)
-    const tint = rand();
-    const brightness = 0.55 + rand() * 0.45;
-    if (tint < 0.25) {
-      colors[i * 3] = 0.75 * brightness;
-      colors[i * 3 + 1] = 0.86 * brightness;
-      colors[i * 3 + 2] = 1.0 * brightness;
-    } else if (tint > 0.82) {
-      colors[i * 3] = 1.0 * brightness;
-      colors[i * 3 + 1] = 0.9 * brightness;
-      colors[i * 3 + 2] = 0.72 * brightness;
-    } else {
-      colors[i * 3] = brightness;
-      colors[i * 3 + 1] = brightness;
-      colors[i * 3 + 2] = brightness;
-    }
-  }
-
-  const geom = new THREE.BufferGeometry();
-  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  geom.setAttribute('color', new THREE.BufferAttribute(colors, 3));
-
-  const mat = new THREE.PointsMaterial({
-    size: 0.65,
-    vertexColors: true,
-    transparent: true,
-    opacity: 0.82,
-    sizeAttenuation: true,
-    depthWrite: false,
-  });
-
-  return new THREE.Points(geom, mat);
+  group.add(makeStarLayer(1600, 1.35, 0.85, 421337));
+  group.add(makeStarLayer(260, 2.55, 0.95, 819211));
+  return group;
 }
 
 /**
@@ -618,16 +687,19 @@ export function createCelestialSystem(scene) {
   innerGlow.scale.set(MODEL.SUN_RADIUS * 2.75, MODEL.SUN_RADIUS * 2.75, 1);
   sunGroup.add(innerGlow);
 
-  // Beleuchtung: PointLight im Sonnenzentrum (decay = 0) + schwaches AmbientLight
-  const sunLight = new THREE.PointLight(0xfff6e8, 3.1, 0, 0);
+  // Beleuchtung: PointLight im Sonnenzentrum (decay = 0) + aufgehelltes Weltraum-AmbientLight
+  const sunLight = new THREE.PointLight(0xfff7ea, 3.4, 0, 0);
   sunLight.position.set(0, 0, 0);
   sunGroup.add(sunLight);
 
-  const ambientLight = new THREE.AmbientLight(0x222a3a, 0.25);
+  const ambientLight = new THREE.AmbientLight(0x3a4e72, 0.52);
   scene.add(ambientLight);
 
+  const spaceFill = new THREE.HemisphereLight(0x6c8cc4, 0x1c2842, 0.3);
+  scene.add(spaceFill);
+
   // --- 2. EKLIPTIK-UMLAUFBAHN & JAHRESZEITEN-MARKIERUNGEN ---
-  const eclipticOrbitLine = createCircleLine(MODEL.EARTH_ORBIT_RADIUS, 128, 0x475569, 0.55, false);
+  const eclipticOrbitLine = createCircleLine(MODEL.EARTH_ORBIT_RADIUS, 128, 0x7aa2d4, 0.68, false);
   root.add(eclipticOrbitLine);
 
   const seasonMarkersHelper = createSeasonMarkersHelper(MODEL.EARTH_ORBIT_RADIUS);

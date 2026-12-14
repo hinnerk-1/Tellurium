@@ -67,7 +67,7 @@ function formatZenithText(latDeg) {
 const container = document.getElementById('canvas-container');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x040711);
+scene.background = new THREE.Color(0x0d1830);
 
 const initAspect = window.innerWidth / window.innerHeight;
 const portraitFactor = initAspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(initAspect, 0.45)) : 1.0;

@@ -513,6 +513,201 @@ function createPavingTexture() {
   return tex;
 }
 
+/** Passende Roughness-Map zu Schulfassaden: Glasfenster glänzend (dunkel), Klinker/Putz matt (hell) */
+function createFacadeRoughnessTexture(variant = 'brick') {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.fillStyle = '#e5e5e5'; // Standard: matt
+  ctx.fillRect(0, 0, w, h);
+
+  ctx.fillStyle = '#242424'; // Glas: glänzend
+  if (variant === 'brick') {
+    ctx.fillRect(6, 28, w - 12, 69);
+    ctx.fillRect(6, 145, w - 12, 69);
+  } else if (variant === 'mensa') {
+    ctx.fillRect(6, 28, w - 12, h - 52);
+  } else {
+    ctx.fillRect(0, 24, w, 59);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.ClampToEdgeWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Natürliche Wiesen- & Rasentextur (ersetzt flaches Einheitsgrün) */
+function createGrassTexture(baseHex = '#5d834c', variation = 22) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(9317);
+
+  ctx.fillStyle = baseHex;
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Weiche organische Rasen-Flecken
+  for (let i = 0; i < 65; i++) {
+    const x = rng() * 256;
+    const y = rng() * 256;
+    const r = 12 + rng() * 34;
+    const warm = rng() > 0.48;
+    const g = ctx.createRadialGradient(x, y, 1, x, y, r);
+    g.addColorStop(0, warm ? 'rgba(134, 174, 88, 0.22)' : 'rgba(54, 88, 42, 0.24)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Feine Grashalm-Körnung
+  const img = ctx.getImageData(0, 0, 256, 256);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rng() - 0.5) * variation;
+    d[i] = Math.max(0, Math.min(255, d[i] + n * 0.9));
+    d[i + 1] = Math.max(0, Math.min(255, d[i + 1] + n));
+    d[i + 2] = Math.max(0, Math.min(255, d[i + 2] + n * 0.7));
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(16, 16);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Gestreifter Sportplatz-Rasen (Mähstreifen) */
+function createSoccerGrassTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(1904);
+
+  for (let i = 0; i < 8; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#427f3b' : '#4e8f45';
+    ctx.fillRect(i * 32, 0, 32, 256);
+  }
+  for (let i = 0; i < 1800; i++) {
+    ctx.fillStyle = rng() > 0.5 ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.05)';
+    ctx.fillRect(rng() * 256, rng() * 256, 2, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Körnige Asphalt-Textur für Pestalozziweg & Parkplatz */
+function createAsphaltTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(6142);
+
+  ctx.fillStyle = '#48505c';
+  ctx.fillRect(0, 0, 128, 128);
+  const img = ctx.getImageData(0, 0, 128, 128);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (rng() - 0.5) * 26;
+    d[i] = Math.max(30, Math.min(130, d[i] + n));
+    d[i + 1] = Math.max(34, Math.min(136, d[i + 1] + n));
+    d[i + 2] = Math.max(40, Math.min(148, d[i + 2] + n));
+  }
+  ctx.putImageData(img, 0, 0);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Körnige Tartanbahn-Textur mit weißen Laufbahnlinien */
+function createTartanTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  const rng = createRng(7712);
+
+  ctx.fillStyle = '#a84a3c';
+  ctx.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 1200; i++) {
+    ctx.fillStyle = rng() > 0.5 ? 'rgba(255,210,190,0.08)' : 'rgba(60,18,12,0.1)';
+    ctx.fillRect(rng() * 128, rng() * 128, 2, 2);
+  }
+  ctx.fillStyle = 'rgba(248, 250, 252, 0.5)';
+  ctx.fillRect(0, 31, 128, 2);
+  ctx.fillRect(0, 63, 128, 2);
+  ctx.fillRect(0, 95, 128, 2);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** Verschmilzt 3 organische Laub-Cluster in eine einzige Baumkronen-Geometrie (1 Draw Call!) */
+function createOrganicCrownGeometry() {
+  const clusters = [
+    { r: 2.35, sx: 1.05, sy: 1.05, sz: 1.05, x: 0, y: 5.2, z: 0 },
+    { r: 1.75, sx: 1.1, sy: 0.92, sz: 1.0, x: 1.25, y: 4.5, z: 0.7 },
+    { r: 1.65, sx: 1.0, sy: 0.95, sz: 1.1, x: -1.15, y: 4.7, z: -0.65 },
+  ];
+
+  const posArrays = [];
+  const normArrays = [];
+  let totalVerts = 0;
+
+  for (const c of clusters) {
+    const g = new THREE.IcosahedronGeometry(c.r, 1);
+    g.scale(c.sx, c.sy, c.sz);
+    g.translate(c.x, c.y, c.z);
+    g.computeVertexNormals();
+    const p = g.attributes.position.array;
+    const n = g.attributes.normal.array;
+    posArrays.push(p);
+    normArrays.push(n);
+    totalVerts += p.length / 3;
+    g.dispose();
+  }
+
+  const mergedPos = new Float32Array(totalVerts * 3);
+  const mergedNorm = new Float32Array(totalVerts * 3);
+  let offset = 0;
+  for (let i = 0; i < posArrays.length; i++) {
+    mergedPos.set(posArrays[i], offset);
+    mergedNorm.set(normArrays[i], offset);
+    offset += posArrays[i].length;
+  }
+
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(mergedPos, 3));
+  out.setAttribute('normal', new THREE.BufferAttribute(mergedNorm, 3));
+  return out;
+}
+
 /** Erzeugt Photovoltaik-Solarmodul-Reihen (30° nach Süden geneigt!) für Schuldächer */
 function createSolarArray(rows, cols, panelW = 2.4, panelD = 1.4) {
   const group = new THREE.Group();
@@ -601,14 +796,12 @@ function createCampusTrees(buildingPolys, exclusionPolys, horizonRadius) {
   const group = new THREE.Group();
   const count = treeCoords.length;
 
-  const trunkGeom = new THREE.CylinderGeometry(0.28, 0.42, 3.2, 7);
-  trunkGeom.translate(0, 1.6, 0);
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.95 });
+  const trunkGeom = new THREE.CylinderGeometry(0.24, 0.4, 3.3, 8);
+  trunkGeom.translate(0, 1.65, 0);
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5d4530, roughness: 0.94 });
 
-  const crownGeom = new THREE.IcosahedronGeometry(2.6, 1);
-  crownGeom.scale(1.0, 1.12, 1.0);
-  crownGeom.translate(0, 5.1, 0);
-  const crownMat = new THREE.MeshStandardMaterial({ color: 0x4b7f43, roughness: 0.88 });
+  const crownGeom = createOrganicCrownGeometry();
+  const crownMat = new THREE.MeshStandardMaterial({ color: 0x528848, roughness: 0.86 });
 
   const trunks = new THREE.InstancedMesh(trunkGeom, trunkMat, count);
   const crowns = new THREE.InstancedMesh(crownGeom, crownMat, count);
@@ -992,12 +1185,13 @@ export function createIGSDelmenhorstCampus(options = {}) {
 
   const horizonR = IGS_LOCATION.horizonRadius;
 
-  // --- 1. KREISFÖRMIGE HORIZONT-PLATTFORM (Diorama-Sockel für spätere Himmelskuppel) ---
+  // --- 1. KREISFÖRMIGE HORIZONT-PLATTFORM (Diorama-Sockel mit natürlicher Wiesen-Textur) ---
+  const meadowTex = createGrassTexture('#5c824a', 24);
   const terrainBase = new THREE.Mesh(
     new THREE.CylinderGeometry(horizonR, horizonR + 3.5, 4.0, 84),
     [
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }), // Rand
-      new THREE.MeshStandardMaterial({ color: 0x5c7d4d, roughness: 0.95 }), // Wiese oben
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.88 }), // Rand
+      new THREE.MeshStandardMaterial({ map: meadowTex, roughness: 0.94 }), // Wiese oben
       new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 1.0 }), // Unten
     ]
   );
@@ -1016,45 +1210,53 @@ export function createIGSDelmenhorstCampus(options = {}) {
   };
 
   const pavingTex = createPavingTexture();
+  const campusLawnTex = createGrassTexture('#699053', 18);
+  campusLawnTex.repeat.set(1, 1);
+  const asphaltTex = createAsphaltTexture();
+  const tartanTex = createTartanTexture();
+  const soccerTex = createSoccerGrassTexture();
+
   const campusPavingMat = new THREE.MeshStandardMaterial({
     map: pavingTex,
-    color: 0xd9dde2,
-    roughness: 0.92,
+    color: 0xdce0e5,
+    roughness: 0.9,
     ...groundMatOpts,
   });
   const eastLawnMat = new THREE.MeshStandardMaterial({
-    color: 0x678a54,
-    roughness: 0.96,
+    map: campusLawnTex,
+    roughness: 0.94,
     ...groundMatOpts,
   });
   const roadMat = new THREE.MeshStandardMaterial({
-    color: 0x47505c,
-    roughness: 0.9,
+    map: asphaltTex,
+    roughness: 0.88,
     ...groundMatOpts,
   });
   const footwayMat = new THREE.MeshStandardMaterial({
-    color: 0x9aa2ac,
-    roughness: 0.92,
-    ...groundMatOpts,
-  });
-  const parkingMat = new THREE.MeshStandardMaterial({
-    color: 0x5a626e,
+    map: pavingTex,
+    color: 0xb6bec8,
     roughness: 0.9,
     ...groundMatOpts,
   });
+  const parkingMat = new THREE.MeshStandardMaterial({
+    map: asphaltTex,
+    color: 0xbfc6d0,
+    roughness: 0.88,
+    ...groundMatOpts,
+  });
   const tartanMat = new THREE.MeshStandardMaterial({
-    color: 0xa6493a,
-    roughness: 0.85,
+    map: tartanTex,
+    roughness: 0.84,
     ...groundMatOpts,
   });
   const multiPitchMat = new THREE.MeshStandardMaterial({
-    color: 0x4d7c8a,
+    color: 0x4d8291,
     roughness: 0.82,
     ...groundMatOpts,
   });
   const soccerMat = new THREE.MeshStandardMaterial({
-    color: 0x437c3b,
-    roughness: 0.92,
+    map: soccerTex,
+    roughness: 0.9,
     ...groundMatOpts,
   });
 
@@ -1092,7 +1294,7 @@ export function createIGSDelmenhorstCampus(options = {}) {
     group.add(createRoadRibbon(path, 4.2, footwayMat, 0.08, 4));
   }
 
-  // --- 3. ARCHITEKTUR-MATERIALIEN & ALLE 6 SCHULGEBÄUDE ---
+  // --- 3. ARCHITEKTUR-MATERIALIEN (glänzende Fenster + matter Klinker) & ALLE 6 SCHULGEBÄUDE ---
   const brickTex = createSchoolFacadeTexture('brick');
   const mensaTex = createSchoolFacadeTexture('mensa');
   const gymTex = createSchoolFacadeTexture('gym');
@@ -1100,18 +1302,21 @@ export function createIGSDelmenhorstCampus(options = {}) {
 
   const schoolBrickMat = new THREE.MeshStandardMaterial({
     map: brickTex,
-    roughness: 0.76,
-    metalness: 0.05,
+    roughnessMap: createFacadeRoughnessTexture('brick'),
+    roughness: 1.0,
+    metalness: 0.14,
   });
   const mensaMat = new THREE.MeshStandardMaterial({
     map: mensaTex,
-    roughness: 0.62,
-    metalness: 0.12,
+    roughnessMap: createFacadeRoughnessTexture('mensa'),
+    roughness: 1.0,
+    metalness: 0.22,
   });
   const gymMat = new THREE.MeshStandardMaterial({
     map: gymTex,
-    roughness: 0.74,
-    metalness: 0.08,
+    roughnessMap: createFacadeRoughnessTexture('gym'),
+    roughness: 1.0,
+    metalness: 0.14,
   });
   const roofMat = new THREE.MeshStandardMaterial({
     map: roofTex,

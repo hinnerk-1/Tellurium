@@ -84,6 +84,7 @@ sunLight.shadow.camera.top = shadowBound;
 sunLight.shadow.camera.bottom = shadowBound;
 sunLight.shadow.bias = -0.0002;
 sunLight.shadow.normalBias = 0.08;
+sunLight.shadow.radius = 2.5;
 sunLight.target.position.set(-10, 0, 20);
 scene.add(sunLight);
 scene.add(sunLight.target);
