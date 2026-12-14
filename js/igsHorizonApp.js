@@ -195,10 +195,13 @@ const ui = {
   hint: document.getElementById('interaction-hint'),
 };
 
-if (window.innerWidth < 680) {
-  ui.panel.classList.add('is-collapsed');
-  ui.panelToggle.setAttribute('aria-expanded', 'false');
+function setPanelCollapsed(collapsed) {
+  ui.panel.classList.toggle('is-collapsed', collapsed);
+  ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
+  document.body.classList.toggle('panel-open', !collapsed);
 }
+
+setPanelCollapsed(window.innerWidth < 680 || window.innerHeight < 520);
 
 function setPlaying(playing) {
   state.isPlaying = playing;
@@ -330,8 +333,14 @@ function syncSimulation() {
 
 // --- 8. Event-Bindings ---
 ui.panelToggle.addEventListener('click', () => {
-  const collapsed = ui.panel.classList.toggle('is-collapsed');
-  ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
+  setPanelCollapsed(!ui.panel.classList.contains('is-collapsed'));
+});
+
+// Auf Mobilgeräten schließt ein Tipp auf die 3D-Szene das geöffnete Menü sofort
+renderer.domElement.addEventListener('pointerdown', () => {
+  if (window.innerWidth <= 600 && !ui.panel.classList.contains('is-collapsed')) {
+    setPanelCollapsed(true);
+  }
 });
 
 ui.daySlider.addEventListener('input', (e) => {
@@ -410,6 +419,7 @@ ui.critiqueClose.addEventListener('click', () => setInfoOpen(false));
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     setInfoOpen(false);
+    if (window.innerWidth <= 600) setPanelCollapsed(true);
   } else if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON' && e.target.tagName !== 'SELECT') {
     e.preventDefault();
     setPlaying(!state.isPlaying);

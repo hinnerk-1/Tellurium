@@ -182,11 +182,14 @@ const ui = {
   hint: document.getElementById('interaction-hint'),
 };
 
-// Auf sehr kleinen Screens Steuerungs-Panel standardmäßig einklappen
-if (window.innerWidth < 680) {
-  ui.panel.classList.add('is-collapsed');
-  ui.panelToggle.setAttribute('aria-expanded', 'false');
+function setPanelCollapsed(collapsed) {
+  ui.panel.classList.toggle('is-collapsed', collapsed);
+  ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
+  document.body.classList.toggle('panel-open', !collapsed);
 }
+
+// Auf Mobilgeräten / Querformat-Smartphones Steuerungs-Panel standardmäßig einklappen
+setPanelCollapsed(window.innerWidth < 680 || window.innerHeight < 520);
 
 let lastDisplayedDay = -1;
 let lastMoonKey = '';
@@ -304,8 +307,14 @@ function setCameraMode(mode) {
 
 // Panel ein-/ausklappen
 ui.panelToggle.addEventListener('click', () => {
-  const collapsed = ui.panel.classList.toggle('is-collapsed');
-  ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
+  setPanelCollapsed(!ui.panel.classList.contains('is-collapsed'));
+});
+
+// Auf Mobilgeräten schließt ein Tipp außerhalb (auf die 3D-Szene) das geöffnete Menü sofort
+renderer.domElement.addEventListener('pointerdown', () => {
+  if (window.innerWidth <= 600 && !ui.panel.classList.contains('is-collapsed')) {
+    setPanelCollapsed(true);
+  }
 });
 
 // Datum-Slider
@@ -364,6 +373,7 @@ ui.critiqueClose.addEventListener('click', () => setCritiqueOpen(false));
 window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape') {
     setCritiqueOpen(false);
+    if (window.innerWidth <= 600) setPanelCollapsed(true);
   } else if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') {
     e.preventDefault();
     setPlaying(!state.isPlaying);
