@@ -96,7 +96,7 @@ scene.add(campus.group);
 
 const skySystem = createSkyDomeSystem(scene, {
   domeRadius: IGS_LOCATION.horizonRadius - 1,
-  beamTarget: { x: -29, z: 24 },
+  beamTarget: { x: -34, z: 32 },
 });
 
 // --- 5. Simulationszustand ---
@@ -112,7 +112,7 @@ const state = {
 // --- 6. Kamera-Presets ---
 const VIEWS = {
   iso: { pos: new THREE.Vector3(-210, 155, 250), target: new THREE.Vector3(-8, 8, 12) },
-  yard: { pos: new THREE.Vector3(-56, 26, 68), target: new THREE.Vector3(-18, 4, 22) },
+  yard: { pos: new THREE.Vector3(-64, 28, 76), target: new THREE.Vector3(-22, 4, 26) },
   south: { pos: new THREE.Vector3(0, 72, -265), target: new THREE.Vector3(0, 46, 80) },
   top: { pos: new THREE.Vector3(0, 440, 14), target: new THREE.Vector3(0, 0, 14) },
 };

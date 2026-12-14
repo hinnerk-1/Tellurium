@@ -95,8 +95,8 @@ function createSkyAtmosphere() {
           float horizonBand = exp(-h * 5.2);
           sky = mix(sky, uTwilightColor, uTwilightStrength * horizonBand * (0.35 + 0.65 * pow(sunAlign, 2.2)));
         } else {
-          float g = clamp(-h * 4.0, 0.0, 1.0);
-          sky = mix(uHorizonColor * 0.45, uGroundColor, g);
+          float g = smoothstep(0.0, 0.35, -h);
+          sky = mix(uHorizonColor * 0.88, uGroundColor, g);
         }
 
         gl_FragColor = vec4(sky, 1.0);
@@ -207,54 +207,73 @@ function createCelestialGrid(radius) {
 }
 
 /**
- * Einfallswinkel- & Lichtbündel-Visualisierung („Taschenlampen-Prinzip“)
- * direkt auf dem freien Schulhof neben dem Schattenstab.
+ * Exakte Schrägschnitt-Lichtsäule („Taschenlampen-Prinzip“):
+ *  - Oben: immer echter Kreis mit konstantem Radius R = 2,0 m (konstante Energie/Lichtmenge).
+ *  - Seitenwände: exakt parallel zur Sonnenrichtung.
+ *  - Unten: schließt millimetergenau bündig auf der horizontalen Ebene y = 0 mit der
+ *    projizierten Boden-Ellipse (Halbachsen R × R/sin(h)) ab – kein Schweben, kein Eintauchen.
+ *  - Kompakt (19 m Länge), schneidet niemals durch Schulgebäude oder Schattenstab.
+ *  - Inklusive halbtransparentem Einfallswinkel-Sektor (∡ h) zwischen Boden und Strahlachse.
  */
 function createSolarBeamHelper(targetPos) {
   const group = new THREE.Group();
-  group.position.set(targetPos.x, 0, targetPos.z);
+  group.position.set(targetPos.x, 0.13, targetPos.z);
 
-  const beamRadius = 2.2;
-  const beamLength = 54;
+  const pivot = new THREE.Group();
+  group.add(pivot);
 
-  // Lichtbündel-Zylinder (Ursprung am Boden, wächst entlang +Y Richtung Sonne)
-  const beamGeom = new THREE.CylinderGeometry(beamRadius, beamRadius, beamLength, 24, 1, true);
-  beamGeom.translate(0, beamLength * 0.5, 0);
-  const beamMat = new THREE.MeshBasicMaterial({
+  const R = 2.0; // Konstante Bündel-Halbbreite (Ø 4 m)
+  const L = 19.0; // Kompakte Länge entlang der Sonnenrichtung
+  const SEG = 48;
+
+  // 1. Schräg geschnittener Lichtzylinder (dynamische Vertex-Positionen, 0 Re-Allokation pro Frame)
+  const sidePos = new Float32Array((SEG + 1) * 2 * 3);
+  const sideIndices = [];
+  for (let i = 0; i < SEG; i++) {
+    const b0 = i * 2;
+    const t0 = b0 + 1;
+    const b1 = (i + 1) * 2;
+    const t1 = b1 + 1;
+    sideIndices.push(b0, b1, t1, b0, t1, t0);
+  }
+  const sideGeom = new THREE.BufferGeometry();
+  sideGeom.setAttribute('position', new THREE.BufferAttribute(sidePos, 3));
+  sideGeom.setIndex(sideIndices);
+
+  const sideMat = new THREE.MeshBasicMaterial({
     color: 0xfde047,
     transparent: true,
-    opacity: 0.24,
+    opacity: 0.2,
     side: THREE.DoubleSide,
-    blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
-  const beamMesh = new THREE.Mesh(beamGeom, beamMat);
-  beamMesh.renderOrder = 20;
-  group.add(beamMesh);
+  const sideMesh = new THREE.Mesh(sideGeom, sideMat);
+  sideMesh.renderOrder = 18;
+  pivot.add(sideMesh);
 
-  // Mittiger Hauptstrahl (Richtungspfeil)
-  const axisGeom = new THREE.CylinderGeometry(0.11, 0.11, beamLength * 0.85, 8);
-  axisGeom.translate(0, beamLength * 0.425, 0);
-  const axisMat = new THREE.MeshBasicMaterial({
-    color: 0xfef08a,
-    transparent: true,
-    opacity: 0.85,
-    depthWrite: false,
-  });
-  const axisMesh = new THREE.Mesh(axisGeom, axisMat);
-  axisMesh.renderOrder = 21;
-  group.add(axisMesh);
+  // 2. Oberer Kreisring (zeigt sichtbar den konstanten runden Querschnitt oben!)
+  const topRingPos = new Float32Array((SEG + 1) * 3);
+  const topRingGeom = new THREE.BufferGeometry();
+  topRingGeom.setAttribute('position', new THREE.BufferAttribute(topRingPos, 3));
+  const topRing = new THREE.Line(
+    topRingGeom,
+    new THREE.LineBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.78,
+      depthWrite: false,
+    })
+  );
+  topRing.renderOrder = 20;
+  pivot.add(topRing);
 
-  // Projizierte beleuchtete Boden-Ellipse (skaliert mit 1 / sin(h)!)
-  const spotPivot = new THREE.Group();
-  spotPivot.position.y = 0.13;
-
-  const spotGeom = new THREE.CircleGeometry(beamRadius, 48);
+  // 3. Beleuchtete Boden-Ellipse exakt bei y = 0 (bündig mit unterem Rand des Zylinders!)
+  const spotGeom = new THREE.CircleGeometry(R, SEG);
   spotGeom.rotateX(-Math.PI / 2);
   const spotMat = new THREE.MeshBasicMaterial({
     color: 0xfde047,
     transparent: true,
-    opacity: 0.65,
+    opacity: 0.68,
     depthWrite: false,
     polygonOffset: true,
     polygonOffsetFactor: -4,
@@ -262,76 +281,171 @@ function createSolarBeamHelper(targetPos) {
   });
   const spotMesh = new THREE.Mesh(spotGeom, spotMat);
   spotMesh.renderOrder = 8;
-  spotPivot.add(spotMesh);
+  pivot.add(spotMesh);
 
-  // Kontur der beleuchteten Fläche
-  const ringPts = [];
-  for (let i = 0; i <= 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
-    ringPts.push(new THREE.Vector3(Math.cos(a) * beamRadius, 0.03, Math.sin(a) * beamRadius));
-  }
-  const spotRing = new THREE.Line(
-    new THREE.BufferGeometry().setFromPoints(ringPts),
-    new THREE.LineBasicMaterial({ color: 0xfef9c3, transparent: true, opacity: 0.95, depthWrite: false })
+  // Kontur der Boden-Ellipse
+  const botRingPos = new Float32Array((SEG + 1) * 3);
+  const botRingGeom = new THREE.BufferGeometry();
+  botRingGeom.setAttribute('position', new THREE.BufferAttribute(botRingPos, 3));
+  const botRing = new THREE.Line(
+    botRingGeom,
+    new THREE.LineBasicMaterial({
+      color: 0xfef9c3,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+    })
   );
-  spotRing.renderOrder = 9;
-  spotPivot.add(spotRing);
+  botRing.renderOrder = 9;
+  pivot.add(botRing);
 
-  // Winkelbogen (zeigt den Einfallswinkel h zwischen Boden und Sonnenstrahl!)
-  const arcRadius = 7.5;
+  // 4. Mittige Strahlachse + Boden-Referenzlinie + klarer Einfallswinkel-Sektor (∡ h)
+  const centerRayPos = new Float32Array(2 * 3);
+  const centerRayGeom = new THREE.BufferGeometry();
+  centerRayGeom.setAttribute('position', new THREE.BufferAttribute(centerRayPos, 3));
+  const centerRay = new THREE.Line(
+    centerRayGeom,
+    new THREE.LineBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+    })
+  );
+  centerRay.renderOrder = 21;
+  pivot.add(centerRay);
+
+  const sectorRadius = 7.2;
+  const sectorSteps = 24;
+  // Gefüllter transparenter Winkel-Sektor (Triangle Fan ab Ursprung)
+  const sectorPos = new Float32Array((sectorSteps + 2) * 3);
+  const sectorIdx = [];
+  for (let i = 1; i <= sectorSteps; i++) {
+    sectorIdx.push(0, i, i + 1);
+  }
+  const sectorGeom = new THREE.BufferGeometry();
+  sectorGeom.setAttribute('position', new THREE.BufferAttribute(sectorPos, 3));
+  sectorGeom.setIndex(sectorIdx);
+  const sectorMesh = new THREE.Mesh(
+    sectorGeom,
+    new THREE.MeshBasicMaterial({
+      color: 0xfacc15,
+      transparent: true,
+      opacity: 0.34,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    })
+  );
+  sectorMesh.renderOrder = 19;
+  pivot.add(sectorMesh);
+
+  // Klarer Außenbogen des Winkel-Sektors + horizontale Grundlinie
+  const arcPos = new Float32Array((sectorSteps + 1) * 3);
   const arcGeom = new THREE.BufferGeometry();
-  const arcPositions = new Float32Array(25 * 3);
-  arcGeom.setAttribute('position', new THREE.BufferAttribute(arcPositions, 3));
+  arcGeom.setAttribute('position', new THREE.BufferAttribute(arcPos, 3));
   const angleArc = new THREE.Line(
     arcGeom,
-    new THREE.LineBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.95, depthWrite: false })
+    new THREE.LineBasicMaterial({
+      color: 0xfef08a,
+      transparent: true,
+      opacity: 0.96,
+      depthWrite: false,
+    })
   );
   angleArc.renderOrder = 22;
-  spotPivot.add(angleArc);
+  pivot.add(angleArc);
 
-  group.add(spotPivot);
-
-  const upVec = new THREE.Vector3(0, 1, 0);
-  const sunVec = new THREE.Vector3();
-  const quat = new THREE.Quaternion();
+  const baseLine = new THREE.Line(
+    new THREE.BufferGeometry().setFromPoints([
+      new THREE.Vector3(0, 0.04, 0),
+      new THREE.Vector3(0, 0.04, sectorRadius + 1.2),
+    ]),
+    new THREE.LineBasicMaterial({
+      color: 0xfef9c3,
+      transparent: true,
+      opacity: 0.8,
+      depthWrite: false,
+    })
+  );
+  baseLine.renderOrder = 21;
+  pivot.add(baseLine);
 
   function update(sunPos) {
-    if (sunPos.elevationDeg <= 1.5) {
+    if (sunPos.elevationDeg <= 2.0) {
       group.visible = false;
       return;
     }
     group.visible = true;
 
-    // Zylinder exakt Richtung Sonne ausrichten
-    sunVec.set(sunPos.dir.x, sunPos.dir.y, sunPos.dir.z).normalize();
-    quat.setFromUnitVectors(upVec, sunVec);
-    beamMesh.quaternion.copy(quat);
-    axisMesh.quaternion.copy(quat);
-
-    // Boden-Ellipse in Sonnenrichtung drehen & um 1 / sin(h) dehnen!
-    // Lokal liegt +Z entlang der Sonnen-Azimutrichtung
+    // Pivot so drehen, dass lokales +Z exakt Richtung Sonnen-Azimut zeigt: (sin(az), 0, -cos(az))
     const azRad = THREE.MathUtils.degToRad(sunPos.azimuthDeg);
-    // Richtung zur Sonne in XZ: (sin(az), -cos(az))
-    spotPivot.rotation.y = Math.atan2(Math.sin(azRad), -Math.cos(azRad));
+    pivot.rotation.y = Math.atan2(Math.sin(azRad), -Math.cos(azRad));
 
-    const sinH = Math.max(0.14, Math.sin(THREE.MathUtils.degToRad(sunPos.elevationDeg)));
-    const stretch = Math.min(1 / sinH, 7.2);
-    spotMesh.scale.set(1, 1, stretch);
-    spotRing.scale.set(1, 1, stretch);
+    // Effektivwinkel für extrem flache Horizontnähe sauber auf >= 8° begrenzen (kein unendlicher Stretch)
+    const clampedElDeg = Math.max(sunPos.elevationDeg, 8.0);
+    const elRad = THREE.MathUtils.degToRad(clampedElDeg);
+    const sinH = Math.sin(elRad);
+    const cosH = Math.cos(elRad);
+    const invSinH = 1 / sinH;
 
-    // Helligkeit der Fläche spiegelt Energie pro m² wider (intensiv gelb bei 60°, blass orange bei 13°!)
-    const intensity = THREE.MathUtils.clamp(sunPos.intensity, 0.12, 1.0);
-    spotMat.color.setRGB(1.0, 0.52 + 0.44 * intensity, 0.14 + 0.26 * intensity);
-    spotMat.opacity = 0.24 + 0.56 * intensity;
+    // Schrägschnitt-Zylinder:
+    // Unten (y = 0): B = (R cos a, 0, -(R / sinH) sin a)
+    // Oben (Kreis ⊥ s): T = (R cos a, L sinH + R cosH sin a, L cosH - R sinH sin a)
+    const sAttr = sideGeom.attributes.position;
+    const tAttr = topRingGeom.attributes.position;
+    const bAttr = botRingGeom.attributes.position;
 
-    // Einfallswinkel-Bogen von 0° (Boden, +Z) bis elevationDeg
-    const elRad = THREE.MathUtils.degToRad(sunPos.elevationDeg);
-    const posAttr = angleArc.geometry.attributes.position;
-    for (let i = 0; i <= 24; i++) {
-      const a = (i / 24) * elRad;
-      posAttr.setXYZ(i, 0, Math.sin(a) * arcRadius, Math.cos(a) * arcRadius);
+    for (let i = 0; i <= SEG; i++) {
+      const a = (i / SEG) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+
+      const bx = R * ca;
+      const by = 0.0;
+      const bz = -R * invSinH * sa;
+
+      const tx = R * ca;
+      const ty = L * sinH + R * cosH * sa;
+      const tz = L * cosH - R * sinH * sa;
+
+      sAttr.setXYZ(i * 2, bx, by, bz);
+      sAttr.setXYZ(i * 2 + 1, tx, ty, tz);
+      bAttr.setXYZ(i, bx, 0.03, bz);
+      tAttr.setXYZ(i, tx, ty, tz);
     }
-    posAttr.needsUpdate = true;
+    sAttr.needsUpdate = true;
+    bAttr.needsUpdate = true;
+    tAttr.needsUpdate = true;
+
+    // Boden-Ellipse exakt deckungsgleich mit unterem Zylinderrand skalieren
+    spotMesh.scale.set(1, 1, invSinH);
+
+    // Intensität / Farbe der beleuchteten Fläche (hell-gold bei steilem Einfall, blass-orange bei flachem)
+    const intensity = THREE.MathUtils.clamp(sunPos.intensity, 0.14, 1.0);
+    spotMat.color.setRGB(1.0, 0.54 + 0.42 * intensity, 0.14 + 0.28 * intensity);
+    spotMat.opacity = 0.28 + 0.54 * intensity;
+    sideMat.opacity = 0.14 + 0.12 * intensity;
+
+    // Mittige Strahlachse
+    const cAttr = centerRayGeom.attributes.position;
+    cAttr.setXYZ(0, 0, 0.04, 0);
+    cAttr.setXYZ(1, 0, L * sinH, L * cosH);
+    cAttr.needsUpdate = true;
+
+    // Einfallswinkel-Sektor (zeigt den wahren Höhenwinkel elevationDeg ab Boden +Z)
+    const realElRad = THREE.MathUtils.degToRad(sunPos.elevationDeg);
+    const secAttr = sectorGeom.attributes.position;
+    const arcAttr = arcGeom.attributes.position;
+    secAttr.setXYZ(0, 0, 0.05, 0);
+    for (let i = 0; i <= sectorSteps; i++) {
+      const a = (i / sectorSteps) * realElRad;
+      const py = 0.05 + Math.sin(a) * sectorRadius;
+      const pz = Math.cos(a) * sectorRadius;
+      secAttr.setXYZ(i + 1, 0, py, pz);
+      arcAttr.setXYZ(i, 0, py, pz);
+    }
+    secAttr.needsUpdate = true;
+    arcAttr.needsUpdate = true;
   }
 
   return { group, update };
