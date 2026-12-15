@@ -12,12 +12,13 @@
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
   <title>3D-Tellurium – Sonne, Erde &amp; Mond</title>
-  <link rel="stylesheet" href="./css/style.css?v=20261215c" />
+  <link rel="stylesheet" href="./css/style.css?v=20261215d" />
 </head>
 <body>
   <div class="app-shell">
     <div class="workspace-row">
-      <main class="stage-wrap">
+      <div class="stage-column">
+        <main class="stage-wrap">
         <!-- WebGL-Viewport -->
         <div id="canvas-container" aria-label="Interaktive 3D-Simulation des Sonne-Erde-Mond-Systems"></div>
 
@@ -94,9 +95,49 @@
 
         <!-- Bedienungshinweis für Touch/Maus (blendet nach erster Interaktion sanft aus) -->
         <div class="interaction-hint" id="interaction-hint" aria-hidden="true">
-          Ziehen zum Drehen · Zwei Finger / Mausrad zum Zoomen
+          Ziehen zum Drehen · Tippen auf Erde zum Zentrieren · Zoomen
         </div>
       </main>
+
+      <!-- Zwei gut sichtbare Live-Didaktikfenster: Einfallswinkel (23,5°) & Sonnenstrahlen auf der Erde -->
+      <section class="didactic-dock" id="didactic-dock" aria-label="Didaktische Detailansichten: Erdneigung und Sonnenstrahlen">
+        <div class="didactic-dock-bar">
+          <span class="didactic-dock-title">Warum gibt es Sommer &amp; Winter? (Erdneigung 23,5° · Delmenhorst 53,1° N)</span>
+          <button
+            type="button"
+            class="didactic-toggle-btn"
+            id="didactic-toggle"
+            aria-expanded="true"
+            aria-controls="didactic-grid"
+          >
+            Ausblenden
+          </button>
+        </div>
+        <div class="didactic-grid" id="didactic-grid">
+          <article class="didactic-card">
+            <div class="didactic-card-header">
+              <h2>1. Erdneigung &amp; Einfallswinkel</h2>
+              <span class="didactic-badge" id="didactic-angle-badge">60,4° · Sommer</span>
+            </div>
+            <div class="didactic-canvas-wrap">
+              <canvas id="didactic-angle-canvas" aria-label="Seitenansicht der um 23,5 Grad geneigten Erde mit Einfallswinkel der Sonnenstrahlen"></canvas>
+            </div>
+            <p class="didactic-caption" id="didactic-angle-caption">Nordhalbkugel zur Sonne geneigt (+23,5°) → steiler Einfall</p>
+          </article>
+
+          <article class="didactic-card">
+            <div class="didactic-card-header">
+              <h2>2. Sonnenstrahlen auf der Erde</h2>
+              <span class="didactic-badge" id="didactic-surface-badge">87 % · 1,2× Fläche</span>
+            </div>
+            <div class="didactic-canvas-wrap">
+              <canvas id="didactic-surface-canvas" aria-label="Auftreffende Sonnenstrahlen auf der Erdoberfläche mit Flächen- und Wärmevergleich"></canvas>
+            </div>
+            <p class="didactic-caption" id="didactic-surface-caption">Steiler Einfall → kleine Fläche → viel Wärme pro m²</p>
+          </article>
+        </div>
+      </section>
+      </div>
 
       <!-- Rechts angedocktes, einklappbares Steuerungs-Panel -->
       <aside class="control-panel" id="control-panel" aria-label="Steuerung">
@@ -199,19 +240,58 @@
         </div>
       </section>
 
-      <!-- 3. Kamera-Perspektive -->
+      <!-- 3. Erde manuell drehen -->
       <section class="control-section">
         <div class="section-header">
-          <span>Kamera-Perspektive</span>
+          <label for="earth-spin-slider">Erde drehen (Delmenhorst)</label>
+          <span class="value-badge" id="earth-spin-value">12:00 Uhr</span>
+        </div>
+        <input
+          type="range"
+          id="earth-spin-slider"
+          min="0"
+          max="24"
+          step="0.1"
+          value="12"
+          aria-label="Erde manuell um ihre Achse drehen (Tageszeit in Delmenhorst)"
+        />
+        <div class="segmented-control" role="group" aria-label="Tageszeit-Schnellwahl für Delmenhorst">
+          <button type="button" class="seg-btn" id="btn-earth-noon">Mittag (12:00)</button>
+          <button type="button" class="seg-btn" id="btn-earth-midnight">Nacht (00:00)</button>
+        </div>
+        <div class="segmented-control" role="group" aria-label="Zieh-Modus auf der 3D-Ansicht">
+          <button type="button" class="seg-btn is-active" id="drag-mode-cam">Ziehen: Kamera</button>
+          <button type="button" class="seg-btn" id="drag-mode-earth">Ziehen: Erde</button>
+        </div>
+        <label class="toggle-item compact-toggle">
+          <input type="checkbox" id="toggle-auto-spin" checked />
+          <span>Automatische Erdrotation</span>
+        </label>
+      </section>
+
+      <!-- 4. Kamera-Perspektive & Zoom -->
+      <section class="control-section">
+        <div class="section-header">
+          <span>Kamera &amp; Zoom</span>
+          <span class="value-badge" id="zoom-value">Übersicht</span>
         </div>
         <div class="segmented-control" role="group" aria-label="Kamera-Perspektive">
           <button type="button" class="seg-btn is-active" id="cam-overview" data-mode="overview">
-            Übersicht (Sonnensystem)
+            Übersicht (All)
           </button>
           <button type="button" class="seg-btn" id="cam-earth" data-mode="earth">
-            Erde nah verfolgen
+            Erde im Mittelpunkt
           </button>
         </div>
+        <input
+          type="range"
+          id="zoom-slider"
+          min="0"
+          max="100"
+          step="1"
+          value="0"
+          aria-label="Zoom-Stufe von Sonnensystem-Übersicht bis Erde im Mittelpunkt"
+        />
       </section>
 
       <!-- 4. Didaktische Hilfslinien -->
@@ -279,6 +359,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261215c"></script>
+  <script type="module" src="./js/main.js?v=20261215d"></script>
 </body>
 </html>

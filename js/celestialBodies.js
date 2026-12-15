@@ -1034,6 +1034,7 @@ export function createCelestialSystem(scene) {
     root,
     earthOrbitAnchor,
     earthTiltGroup,
+    earthMesh,
     helpers,
     update,
     getEarthWorldPosition,
