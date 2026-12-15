@@ -21,6 +21,17 @@
         <!-- WebGL-Viewport -->
         <div id="canvas-container" aria-label="Interaktive 3D-Simulation des Sonne-Erde-Mond-Systems"></div>
 
+        <!-- Dauerhaft sichtbarer Wechsel zur Sonnenbahn (IGS Delmenhorst) -->
+        <a
+          href="./igs-delmenhorst.html?day=172"
+          id="horizon-link"
+          class="app-switch-btn"
+          title="Zur Horizontperspektive (IGS Delmenhorst) wechseln"
+        >
+          <span>IGS Delmenhorst (Sonnenbahn)</span>
+          <span aria-hidden="true">→</span>
+        </a>
+
         <!-- Unaufdringlicher Modellkritik-Button & aufklappbares Overlay unten links -->
         <div class="critique-container">
           <button
@@ -240,17 +251,6 @@
             <span>Standort Delmenhorst (53,1° N)</span>
           </label>
         </div>
-      </section>
-
-      <!-- 5. Perspektivwechsel zur IGS Delmenhorst (Horizontperspektive) -->
-      <section class="control-section">
-        <a
-          href="./igs-delmenhorst.html?day=172"
-          id="horizon-link"
-          class="btn-primary nav-switch-btn"
-        >
-          Perspektivwechsel: IGS Delmenhorst →
-        </a>
       </section>
     </div>
   </aside>

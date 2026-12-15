@@ -14,7 +14,7 @@
   --warn: #fbbf24;
   --radius: 14px;
   --radius-sm: 10px;
-  --shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+  --shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -98,8 +98,8 @@ body {
   padding: 8px calc(16px + var(--safe-right)) calc(8px + var(--safe-bottom)) calc(16px + var(--safe-left));
   background: var(--surface-strong);
   border-top: 1px solid var(--border);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -264,6 +264,35 @@ body {
   outline-offset: 1px;
 }
 
+.app-switch-btn {
+  position: absolute;
+  top: calc(12px + var(--safe-top));
+  left: calc(12px + var(--safe-left));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  background: rgba(15, 23, 42, 0.88);
+  color: #e0f2fe;
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.app-switch-btn:hover {
+  background: rgba(30, 58, 95, 0.94);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
 .nav-switch-btn {
   text-decoration: none;
   width: 100%;
@@ -293,12 +322,12 @@ body {
   width: auto;
   height: auto;
   padding: 0;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface);
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: rgba(15, 23, 42, 0.9);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 .panel-toggle {
@@ -649,8 +678,8 @@ input[type="range"]::-moz-range-thumb {
   font-weight: 600;
   cursor: pointer;
   box-shadow: var(--shadow);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
   transition: border-color 0.15s ease, background-color 0.15s ease;
 }
 
@@ -667,8 +696,8 @@ input[type="range"]::-moz-range-thumb {
   background: var(--surface-strong);
   border: 1px solid rgba(251, 191, 36, 0.35);
   box-shadow: var(--shadow);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   max-height: min(65vh, 460px);
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -849,7 +878,15 @@ input[type="range"]::-moz-range-thumb {
     z-index: 35;
     background: var(--surface-strong);
     border-color: rgba(56, 189, 248, 0.45);
-    box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 -4px 14px rgba(0, 0, 0, 0.45);
+  }
+
+  .app-switch-btn {
+    top: calc(10px + var(--safe-top));
+    left: calc(10px + var(--safe-left));
+    min-height: 38px;
+    padding: 0 11px;
+    font-size: 12px;
   }
 
   /* Deutlicher „✕ Schließen“-Button im aufgeklappten mobilen Menü */

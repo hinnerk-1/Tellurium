@@ -21,6 +21,17 @@
         <!-- WebGL-Viewport -->
         <div id="canvas-container" aria-label="Interaktive 3D-Sonnenbahn- und Schatten-Simulation der IGS Delmenhorst"></div>
 
+        <!-- Dauerhaft sichtbarer Wechsel zum 3D-Tellurium -->
+        <a
+          href="./index.html?day=172"
+          id="tellurium-link"
+          class="app-switch-btn"
+          title="Zur Weltraum-Perspektive (3D-Tellurium) wechseln"
+        >
+          <span aria-hidden="true">←</span>
+          <span>3D-Tellurium (All)</span>
+        </a>
+
         <!-- Modellkritik- & Didaktik-Overlay unten links im 3D-Bereich -->
         <div class="critique-container">
           <button
@@ -293,17 +304,6 @@
             <span>Himmelsrichtungen (N / O / S / W)</span>
           </label>
         </div>
-      </section>
-
-      <!-- 6. Perspektivwechsel zum 3D-Tellurium -->
-      <section class="control-section">
-        <a
-          href="./index.html?day=172"
-          id="tellurium-link"
-          class="btn-primary nav-switch-btn"
-        >
-          ← Perspektivwechsel: 3D-Tellurium (All)
-        </a>
       </section>
     </div>
   </aside>
