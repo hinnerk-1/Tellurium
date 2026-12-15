@@ -934,3 +934,25 @@ input[type="range"]::-moz-range-thumb {
     font-size: 13px;
   }
 }
+
+/* --- iPadOS / iOS Home-Bildschirm-App (Standalone): Abstand unterhalb des System-Statusleisten-Blurs --- */
+@media (display-mode: standalone) {
+  .app-switch-btn,
+  .control-panel.is-collapsed {
+    top: max(54px, calc(30px + var(--safe-top)));
+  }
+
+  .control-panel:not(.is-collapsed) {
+    padding-top: max(48px, calc(26px + var(--safe-top)));
+  }
+}
+
+@media (max-width: 600px) and (display-mode: standalone) {
+  .control-panel.is-collapsed {
+    top: auto;
+  }
+
+  .control-panel:not(.is-collapsed) {
+    padding-top: 0;
+  }
+}

@@ -76,7 +76,9 @@ const getViewportSize = () => ({
 
 const initSize = getViewportSize();
 const initAspect = initSize.width / initSize.height;
-const portraitFactor = initAspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(initAspect, 0.45)) : 1.0;
+const getOverviewFactor = (aspect) =>
+  aspect < 1.45 ? Math.min(2.6, 1.48 / Math.max(aspect, 0.45)) : 1.0;
+const portraitFactor = getOverviewFactor(initAspect);
 
 const camera = new THREE.PerspectiveCamera(
   45,
@@ -303,8 +305,7 @@ function setCameraMode(mode) {
     controls.minDistance = 6.5;
     controls.maxDistance = 150;
     const { width, height } = getViewportSize();
-    const aspect = width / height;
-    const pf = aspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(aspect, 0.45)) : 1.0;
+    const pf = getOverviewFactor(width / height);
     camTransition.endOffset.set(0, 20 * pf, 40 * pf);
   } else {
     controls.minDistance = 3.2;
