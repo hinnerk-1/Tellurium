@@ -35,8 +35,19 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0b1728);
 
-const initAspect = window.innerWidth / window.innerHeight;
-const portraitBoost = initAspect < 0.9 ? 1.35 : 1.0;
+const getViewportSize = () => ({
+  width: Math.max(1, container.clientWidth || window.innerWidth),
+  height: Math.max(1, container.clientHeight || window.innerHeight),
+});
+
+const getPortraitBoost = () => {
+  const { width, height } = getViewportSize();
+  return width / height < 0.9 ? 1.35 : 1.0;
+};
+
+const initSize = getViewportSize();
+const initAspect = initSize.width / initSize.height;
+const portraitBoost = getPortraitBoost();
 
 const camera = new THREE.PerspectiveCamera(
   46,
@@ -51,7 +62,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initSize.width, initSize.height);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
@@ -136,8 +147,25 @@ const camAnim = {
   endTarget: new THREE.Vector3(),
 };
 
+function getViewConfig(key) {
+  const pb = getPortraitBoost();
+  if (key === 'iso') {
+    return {
+      pos: new THREE.Vector3(-210 * pb, 155 * pb, 250 * pb),
+      target: new THREE.Vector3(-8, 8, 12),
+    };
+  }
+  if (key === 'top') {
+    return {
+      pos: new THREE.Vector3(0, 440 * pb, 14),
+      target: new THREE.Vector3(0, 0, 14),
+    };
+  }
+  return VIEWS[key] || null;
+}
+
 function goToView(key) {
-  const v = VIEWS[key];
+  const v = getViewConfig(key);
   if (!v) return;
   camAnim.active = true;
   camAnim.progress = 0;
@@ -180,6 +208,7 @@ const ui = {
 
   latSelect: document.getElementById('lat-select'),
   viewButtons: Array.from(document.querySelectorAll('.view-btn')),
+  resetViewBtn: document.getElementById('btn-reset-view'),
 
   toggleCompare: document.getElementById('toggle-compare'),
   toggleBeam: document.getElementById('toggle-beam'),
@@ -196,10 +225,19 @@ const ui = {
   hint: document.getElementById('interaction-hint'),
 };
 
+function resizeViewport() {
+  const { width, height } = getViewportSize();
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(width, height);
+}
+
 function setPanelCollapsed(collapsed) {
   ui.panel.classList.toggle('is-collapsed', collapsed);
   ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
   document.body.classList.toggle('panel-open', !collapsed);
+  requestAnimationFrame(resizeViewport);
 }
 
 setPanelCollapsed(window.innerWidth < 680 || window.innerHeight < 520);
@@ -397,6 +435,13 @@ for (const btn of ui.viewButtons) {
   });
 }
 
+if (ui.resetViewBtn) {
+  ui.resetViewBtn.addEventListener('click', () => {
+    ui.viewButtons.forEach((b) => b.classList.toggle('is-active', b.dataset.view === 'iso'));
+    goToView('iso');
+  });
+}
+
 ui.toggleCompare.addEventListener('change', (e) => skySystem.setComparisonArcsVisible(e.target.checked));
 ui.toggleBeam.addEventListener('change', (e) => {
   skySystem.setBeamVisible(e.target.checked);
@@ -432,12 +477,10 @@ controls.addEventListener('start', () => {
   if (ui.hint) ui.hint.classList.add('is-hidden');
 });
 
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+window.addEventListener('resize', resizeViewport);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resizeViewport).observe(container);
+}
 
 // Initialzustand setzen
 setPlaying(false);

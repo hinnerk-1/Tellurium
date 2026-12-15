@@ -69,7 +69,13 @@ const container = document.getElementById('canvas-container');
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x0d1830);
 
-const initAspect = window.innerWidth / window.innerHeight;
+const getViewportSize = () => ({
+  width: Math.max(1, container.clientWidth || window.innerWidth),
+  height: Math.max(1, container.clientHeight || window.innerHeight),
+});
+
+const initSize = getViewportSize();
+const initAspect = initSize.width / initSize.height;
 const portraitFactor = initAspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(initAspect, 0.45)) : 1.0;
 
 const camera = new THREE.PerspectiveCamera(
@@ -85,7 +91,7 @@ const renderer = new THREE.WebGLRenderer({
   powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setSize(initSize.width, initSize.height);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.15;
 container.appendChild(renderer.domElement);
@@ -182,10 +188,19 @@ const ui = {
   hint: document.getElementById('interaction-hint'),
 };
 
+function resizeViewport() {
+  const { width, height } = getViewportSize();
+  camera.aspect = width / height;
+  camera.updateProjectionMatrix();
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(width, height);
+}
+
 function setPanelCollapsed(collapsed) {
   ui.panel.classList.toggle('is-collapsed', collapsed);
   ui.panelToggle.setAttribute('aria-expanded', String(!collapsed));
   document.body.classList.toggle('panel-open', !collapsed);
+  requestAnimationFrame(resizeViewport);
 }
 
 // Auf Mobilgeräten / Querformat-Smartphones Steuerungs-Panel standardmäßig einklappen
@@ -287,7 +302,8 @@ function setCameraMode(mode) {
   if (mode === 'overview') {
     controls.minDistance = 6.5;
     controls.maxDistance = 150;
-    const aspect = window.innerWidth / window.innerHeight;
+    const { width, height } = getViewportSize();
+    const aspect = width / height;
     const pf = aspect < 1.0 ? Math.min(2.6, 1.45 / Math.max(aspect, 0.45)) : 1.0;
     camTransition.endOffset.set(0, 20 * pf, 40 * pf);
   } else {
@@ -386,13 +402,11 @@ controls.addEventListener('start', () => {
   if (ui.hint) ui.hint.classList.add('is-hidden');
 });
 
-// Resize-Handler
-window.addEventListener('resize', () => {
-  camera.aspect = window.innerWidth / window.innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  renderer.setSize(window.innerWidth, window.innerHeight);
-});
+// Resize-Handler (reagiert auf Fenstergröße UND angedockte Steuerung / Statusleiste)
+window.addEventListener('resize', resizeViewport);
+if (typeof ResizeObserver !== 'undefined') {
+  new ResizeObserver(resizeViewport).observe(container);
+}
 
 // Initiale UI-Synchronisierung
 syncDateUI(true);

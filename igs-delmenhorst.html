@@ -15,47 +15,73 @@
   <link rel="stylesheet" href="./css/style.css" />
 </head>
 <body>
-  <!-- WebGL-Viewport -->
-  <div id="canvas-container" aria-label="Interaktive 3D-Sonnenbahn- und Schatten-Simulation der IGS Delmenhorst"></div>
+  <div class="app-shell">
+    <div class="workspace-row">
+      <main class="stage-wrap">
+        <!-- WebGL-Viewport -->
+        <div id="canvas-container" aria-label="Interaktive 3D-Sonnenbahn- und Schatten-Simulation der IGS Delmenhorst"></div>
 
-  <!-- Live-Messwerte-HUD oben links -->
-  <header class="hud-status hud-wide" aria-live="polite">
-    <div class="hud-title-row">
-      <span class="hud-dot" aria-hidden="true"></span>
-      <h1>Horizontperspektive · Leben im Wechsel der Jahreszeiten</h1>
-    </div>
-    <div class="hud-date" id="hud-datetime">21. Juni · 12:00 Uhr</div>
-    <div class="hud-meta">
-      <span class="hud-season" id="hud-location">IGS Delmenhorst (53,1° N)</span>
-      <span class="hud-zenith" id="hud-riseset">Aufgang 03:39 (NO) · Untergang 20:21 (NW)</span>
-      <span class="hud-lat-note hidden" id="hud-lat-note"></span>
-    </div>
+        <!-- Modellkritik- & Didaktik-Overlay unten links im 3D-Bereich -->
+        <div class="critique-container">
+          <button
+            type="button"
+            class="critique-trigger"
+            id="critique-trigger"
+            aria-expanded="false"
+            aria-controls="critique-card"
+          >
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="16" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12.01" y2="8"></line>
+            </svg>
+            <span>Modellkritik</span>
+          </button>
 
-    <div class="metric-grid" aria-label="Live-Messwerte zur Sonneneinstrahlung">
-      <div class="metric-cell">
-        <span class="metric-label">Sonnenhöhe</span>
-        <span class="metric-val" id="metric-elev">60,4° (S)</span>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-label">Tageslänge</span>
-        <span class="metric-val" id="metric-daylen">16 h 43 min</span>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-label">Schatten (6 m)</span>
-        <span class="metric-val" id="metric-shadow">3,4 m</span>
-      </div>
-      <div class="metric-cell">
-        <span class="metric-label">Energie / Fläche</span>
-        <span class="metric-val" id="metric-energy">87 % (1,2× Fläche)</span>
-        <div class="energy-track" aria-hidden="true">
-          <div class="energy-fill" id="metric-energy-bar" style="width:87%"></div>
+          <section class="critique-card hidden" id="critique-card" role="dialog" aria-labelledby="critique-heading">
+            <div class="critique-header">
+              <h2 id="critique-heading">Horizontperspektive: Was zeigt das Modell?</h2>
+              <button type="button" class="icon-close" id="critique-close" aria-label="Schließen">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="18" y1="6" x2="6" y2="18"></line>
+                  <line x1="6" y1="6" x2="18" y2="18"></line>
+                </svg>
+              </button>
+            </div>
+            <ul class="critique-list">
+              <li>
+                <strong>Scheinbare Sonnenbahn über der IGS Delmenhorst (53,1° N):</strong>
+                Die Sonne „bewegt“ sich scheinbar über unsere Himmelskuppel – tatsächlich dreht sich die
+                Erde (siehe <em>3D-Tellurium</em>). Im Juni steigt sie mittags auf <strong>60,4°</strong>
+                (Aufgang im Nordosten, <strong>16 h 43 min</strong> Tag), im Dezember nur auf
+                <strong>13,4°</strong> (Aufgang im Südosten, <strong>7 h 17 min</strong> Tag).
+              </li>
+              <li>
+                <strong>Warum wird es im Sommer warm? (Taschenlampen-Prinzip):</strong>
+                Das gelbe Lichtbündel zeigt immer dieselbe Strahlungsmenge. Bei <strong>60,4°</strong>
+                (Juni) konzentriert es sich auf eine kleine Fläche (<strong>87 % Energie/m²</strong>).
+                Bei <strong>13,4°</strong> (Dezember) dehnt es sich auf mehr als die <strong>4-fache
+                Fläche</strong> aus (nur <strong>23 % Energie/m²</strong>) – der Boden erwärmt sich
+                deutlich schwächer.
+              </li>
+              <li>
+                <strong>Modellkritik &amp; Vereinfachungen:</strong>
+                Die Uhrzeit zeigt die <em>wahre Sonnenzeit</em> (Mittag exakt um 12:00 Uhr, ohne
+                Sommerzeit/Zeitzonen-Versatz). Die Himmelskuppel (234 m) ist stark verkleinert dargestellt
+                (reale Sonnenentfernung: 150 Mio. km); Bewölkung, Atmosphären-Dämpfung und entfernte
+                Horizont-Hindernisse sind vereinfacht.
+              </li>
+            </ul>
+          </section>
         </div>
-      </div>
-    </div>
-  </header>
 
-  <!-- Einklappbares Steuerungs-Panel rechts -->
-  <aside class="control-panel" id="control-panel" aria-label="Steuerung der Sonnenbahn-Simulation">
+        <div class="interaction-hint" id="interaction-hint" aria-hidden="true">
+          Ziehen zum Drehen · Zwei Finger / Mausrad zum Zoomen · Leertaste für Start/Pause
+        </div>
+      </main>
+
+      <!-- Rechts angedocktes, einklappbares Steuerungs-Panel -->
+      <aside class="control-panel" id="control-panel" aria-label="Steuerung der Sonnenbahn-Simulation">
     <button
       type="button"
       class="panel-toggle"
@@ -216,6 +242,13 @@
             <span class="season-name">Nord oben (Karte)</span>
           </button>
         </div>
+        <button type="button" class="seg-btn reset-view-btn" id="btn-reset-view">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+          <span>Ansicht zurücksetzen</span>
+        </button>
       </section>
 
       <!-- 5. Didaktische Einblendungen -->
@@ -274,63 +307,47 @@
       </section>
     </div>
   </aside>
+    </div>
 
-  <!-- Modellkritik- & Didaktik-Overlay unten links -->
-  <div class="critique-container">
-    <button
-      type="button"
-      class="critique-trigger"
-      id="critique-trigger"
-      aria-expanded="false"
-      aria-controls="critique-card"
-    >
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="10"></circle>
-        <line x1="12" y1="16" x2="12" y2="12"></line>
-        <line x1="12" y1="8" x2="12.01" y2="8"></line>
-      </svg>
-      <span>Modellkritik</span>
-    </button>
-
-    <section class="critique-card hidden" id="critique-card" role="dialog" aria-labelledby="critique-heading">
-      <div class="critique-header">
-        <h2 id="critique-heading">Horizontperspektive: Was zeigt das Modell?</h2>
-        <button type="button" class="icon-close" id="critique-close" aria-label="Schließen">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <line x1="18" y1="6" x2="6" y2="18"></line>
-            <line x1="6" y1="6" x2="18" y2="18"></line>
-          </svg>
-        </button>
+    <!-- Fixe Live-Messwerte-Leiste unten -->
+    <footer class="hud-status hud-bar hud-wide" aria-live="polite">
+      <div class="hud-bar-info">
+        <div class="hud-bar-primary">
+          <div class="hud-title-row">
+            <span class="hud-dot" aria-hidden="true"></span>
+            <h1>Horizontperspektive</h1>
+          </div>
+          <div class="hud-date" id="hud-datetime">21. Juni · 12:00 Uhr</div>
+        </div>
+        <div class="hud-meta hud-bar-meta">
+          <span class="hud-season" id="hud-location">IGS Delmenhorst (53,1° N)</span>
+          <span class="hud-zenith" id="hud-riseset">Aufgang 03:39 (NO) · Untergang 20:21 (NW)</span>
+          <span class="hud-lat-note hidden" id="hud-lat-note"></span>
+        </div>
       </div>
-      <ul class="critique-list">
-        <li>
-          <strong>Scheinbare Sonnenbahn über der IGS Delmenhorst (53,1° N):</strong>
-          Die Sonne „bewegt“ sich scheinbar über unsere Himmelskuppel – tatsächlich dreht sich die
-          Erde (siehe <em>3D-Tellurium</em>). Im Juni steigt sie mittags auf <strong>60,4°</strong>
-          (Aufgang im Nordosten, <strong>16 h 43 min</strong> Tag), im Dezember nur auf
-          <strong>13,4°</strong> (Aufgang im Südosten, <strong>7 h 17 min</strong> Tag).
-        </li>
-        <li>
-          <strong>Warum wird es im Sommer warm? (Taschenlampen-Prinzip):</strong>
-          Das gelbe Lichtbündel zeigt immer dieselbe Strahlungsmenge. Bei <strong>60,4°</strong>
-          (Juni) konzentriert es sich auf eine kleine Fläche (<strong>87 % Energie/m²</strong>).
-          Bei <strong>13,4°</strong> (Dezember) dehnt es sich auf mehr als die <strong>4-fache
-          Fläche</strong> aus (nur <strong>23 % Energie/m²</strong>) – der Boden erwärmt sich
-          deutlich schwächer.
-        </li>
-        <li>
-          <strong>Modellkritik &amp; Vereinfachungen:</strong>
-          Die Uhrzeit zeigt die <em>wahre Sonnenzeit</em> (Mittag exakt um 12:00 Uhr, ohne
-          Sommerzeit/Zeitzonen-Versatz). Die Himmelskuppel (234 m) ist stark verkleinert dargestellt
-          (reale Sonnenentfernung: 150 Mio. km); Bewölkung, Atmosphären-Dämpfung und entfernte
-          Horizont-Hindernisse sind vereinfacht.
-        </li>
-      </ul>
-    </section>
-  </div>
 
-  <div class="interaction-hint" id="interaction-hint" aria-hidden="true">
-    Ziehen zum Drehen · Zwei Finger / Mausrad zum Zoomen · Leertaste für Start/Pause
+      <div class="metric-grid" aria-label="Live-Messwerte zur Sonneneinstrahlung">
+        <div class="metric-cell">
+          <span class="metric-label">Sonnenhöhe</span>
+          <span class="metric-val" id="metric-elev">60,4° (S)</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Tageslänge</span>
+          <span class="metric-val" id="metric-daylen">16 h 43 min</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Schatten (6 m)</span>
+          <span class="metric-val" id="metric-shadow">3,4 m</span>
+        </div>
+        <div class="metric-cell">
+          <span class="metric-label">Energie / Fläche</span>
+          <span class="metric-val" id="metric-energy">87 % (1,2× Fläche)</span>
+          <div class="energy-track" aria-hidden="true">
+            <div class="energy-fill" id="metric-energy-bar" style="width:87%"></div>
+          </div>
+        </div>
+      </div>
+    </footer>
   </div>
 
   <script type="module" src="./js/igsHorizonApp.js"></script>
