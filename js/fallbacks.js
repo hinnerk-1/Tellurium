@@ -72,111 +72,173 @@ function geoToXY(lonDeg, latDeg, w, h) {
   ];
 }
 
-/** Zeichnet ein weich geschlossenes Polygon aus Geo-Koordinaten [lon, lat] */
+/** Zeichnet ein scharf konturiertes Polygon aus Geo-Koordinaten [lon, lat] */
 function drawGeoPolygon(ctx, points, w, h) {
   if (points.length < 3) return;
   const pts = points.map(([lon, lat]) => geoToXY(lon, lat, w, h));
   ctx.beginPath();
-  const last = pts[pts.length - 1];
-  const first = pts[0];
-  ctx.moveTo((last[0] + first[0]) * 0.5, (last[1] + first[1]) * 0.5);
-  for (let i = 0; i < pts.length; i++) {
-    const curr = pts[i];
-    const next = pts[(i + 1) % pts.length];
-    ctx.quadraticCurveTo(curr[0], curr[1], (curr[0] + next[0]) * 0.5, (curr[1] + next[1]) * 0.5);
+  ctx.moveTo(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) {
+    ctx.lineTo(pts[i][0], pts[i][1]);
   }
   ctx.closePath();
 }
 
-/** Wiedererkennbare Kontinente für die Erd-Orientierung (inkl. Europa/Deutschland) */
+/** Wiedererkennbare, klar konturierte Kontinente für die Erd-Orientierung (inkl. Europa/Deutschland) */
 const CONTINENTS = [
+  // Nord- und Mittelamerika
   {
-    color: '#3c7a42',
-    desert: [[-114, 34, 14, 7]],
+    color: '#3f7f44',
+    desert: [[-113, 33, 13, 7]],
     coords: [
-      [-165, 65], [-145, 70], [-115, 70], [-90, 66], [-78, 56], [-62, 48],
-      [-72, 38], [-82, 26], [-95, 22], [-105, 19], [-88, 12], [-82, 8],
-      [-92, 14], [-108, 25], [-122, 36], [-130, 50], [-148, 60],
+      [-166, 60], [-164, 66], [-156, 71], [-138, 69], [-125, 70], [-110, 68],
+      [-94, 67], [-88, 62], [-94, 58], [-82, 52], [-78, 56], [-78, 62],
+      [-64, 60], [-56, 52], [-66, 45], [-70, 42], [-75, 36], [-80, 31],
+      [-80, 25], [-83, 29], [-90, 29], [-97, 26], [-96, 19], [-88, 21],
+      [-87, 16], [-83, 14], [-83, 9], [-78, 8], [-84, 9], [-88, 13],
+      [-94, 16], [-105, 19], [-110, 24], [-114, 31], [-110, 23], [-117, 32],
+      [-124, 40], [-124, 48], [-131, 54], [-140, 60], [-152, 59], [-161, 56],
     ],
   },
+  // Grönland
   {
-    color: '#e2edf5',
+    color: '#e6eff7',
     isIce: true,
     coords: [
-      [-52, 60], [-36, 65], [-20, 74], [-24, 82], [-54, 82], [-68, 74], [-56, 66],
+      [-44, 60], [-36, 65], [-22, 70], [-18, 77], [-25, 83], [-45, 83],
+      [-62, 81], [-72, 77], [-58, 73], [-52, 66], [-50, 61],
     ],
   },
+  // Island
   {
-    color: '#2f7a38',
-    desert: [[-69, -24, 6, 12]],
+    color: '#6b9468',
     coords: [
-      [-80, 10], [-66, 10], [-50, 2], [-35, -7], [-40, -22], [-53, -34],
-      [-65, -46], [-70, -55], [-75, -46], [-72, -28], [-80, -10], [-81, 0],
+      [-24, 64], [-14, 64], [-14, 66.4], [-23, 66.2],
     ],
   },
+  // Südamerika
   {
-    color: '#468446',
+    color: '#2e7d39',
+    desert: [[-69, -24, 5, 12]],
     coords: [
-      [-10, 37], [-9, 43], [-2, 48], [6, 53], [10, 58], [6, 62], [16, 69],
-      [30, 70], [42, 66], [55, 65], [58, 52], [44, 45], [32, 46], [26, 40],
-      [18, 41], [12, 45], [5, 43], [-4, 36],
+      [-78, 9], [-72, 12], [-62, 10], [-50, 1], [-35, -6], [-39, -15],
+      [-41, -23], [-49, -28], [-54, -35], [-62, -39], [-66, -46], [-69, -54],
+      [-74, -53], [-75, -45], [-72, -35], [-71, -18], [-81, -5], [-79, 2],
     ],
   },
+  // Europa (mit klarer Iberischer Halbinsel, Italien, Griechenland, Dänemark & Skandinavien)
   {
-    color: '#4c8b4c',
+    color: '#498948',
     coords: [
-      [-6, 50], [2, 51], [1, 56], [-3, 59], [-7, 56],
+      [-9, 37], [-9, 43], [-2, 43], [-5, 48], [2, 51], [6, 53.5], [8.5, 54],
+      [8.2, 57], [10.8, 57.6], [10.2, 54.5], [14, 54], [20, 55], [24, 59.5],
+      [29, 60], [21, 61], [25, 65.5], [18, 63], [16, 56], [12, 56], [10.5, 59],
+      [5, 60.5], [8, 63.5], [15, 68], [25, 71], [31, 70], [42, 66.5],
+      [58, 68], [60, 52], [46, 46], [39, 47], [34, 45], [28, 41], [24, 37],
+      [20, 40], [14, 45.5], [16, 41], [18.5, 40], [15.5, 38], [13.5, 41],
+      [9, 44.3], [5, 43], [3, 42], [-1, 37.5], [-5.5, 36],
     ],
   },
+  // Großbritannien
   {
-    color: '#4a803c',
-    desert: [[10, 23, 25, 10], [20, -24, 9, 6]],
+    color: '#50904e',
     coords: [
-      [-17, 15], [-10, 29], [10, 37], [25, 32], [33, 30], [43, 12],
-      [51, 11], [41, -4], [38, -18], [28, -33], [18, -35], [13, -18],
-      [9, 4], [-5, 5], [-15, 11],
+      [-5.5, 50], [1.5, 51], [1.7, 52.8], [-0.2, 53.6], [-2, 55.8], [-2, 57.6],
+      [-3.2, 58.6], [-5.5, 58.2], [-5.5, 55.5], [-3.2, 53.4], [-5, 51.8],
     ],
   },
+  // Irland
   {
-    color: '#457e3f',
+    color: '#4c8e4a',
     coords: [
-      [44, -25], [47, -25], [50, -13], [47, -15], [44, -20],
+      [-9.8, 51.6], [-6.2, 52.2], [-6, 54.5], [-8.5, 55.2], [-10, 53.8],
     ],
   },
+  // Afrika
   {
-    color: '#4c7e42',
-    desert: [[45, 24, 12, 7], [65, 42, 16, 7], [100, 42, 14, 6]],
+    color: '#4c843d',
+    desert: [[11, 23, 25, 10], [20, -24, 8, 6]],
     coords: [
-      [35, 36], [42, 42], [58, 52], [56, 66], [85, 73], [125, 72], [168, 66],
-      [162, 56], [142, 50], [132, 38], [122, 30], [114, 22], [106, 11],
-      [100, 14], [94, 21], [86, 22], [78, 8], [72, 20], [60, 25], [58, 21],
-      [44, 13], [36, 28],
+      [-17, 15], [-16, 21], [-10, 31], [-5.5, 35.8], [10, 37], [11.5, 33],
+      [20, 32], [25, 31.5], [32.5, 31.2], [35, 24], [43, 12.5], [51.2, 11.8],
+      [48, 4], [40.5, -5], [40.5, -15], [35, -24], [28, -33], [18.5, -34.5],
+      [15, -26], [12, -16], [12, -6], [9, 4], [2, 6], [-8, 4.5], [-15, 11],
     ],
   },
+  // Madagaskar
   {
-    color: '#4d8648',
+    color: '#458240',
     coords: [
-      [130, 32], [138, 35], [144, 43], [140, 44], [135, 37],
+      [44, -25], [47.5, -25], [50.2, -15], [49.2, -12], [46.5, -16], [43.5, -21],
     ],
   },
+  // Asien (mit Arabischer Halbinsel, Indien, Südostasien, Korea)
   {
-    color: '#347a3a',
+    color: '#4d8242',
+    desert: [[45, 24, 11, 7], [65, 42, 15, 7], [100, 42, 14, 6]],
     coords: [
-      [96, 5], [105, -2], [116, -7], [126, -6], [120, -1], [108, -4], [98, 1],
+      [27, 40], [36, 42], [41, 41], [47, 46], [60, 52], [58, 68], [72, 72],
+      [104, 77], [135, 72], [170, 68], [178, 65], [163, 60], [156, 51],
+      [142, 54], [135, 44], [129, 35], [126, 38], [122, 40], [118, 38],
+      [122, 31], [120, 24], [110, 20], [109, 12], [104, 10], [100, 14],
+      [103.5, 1.5], [100, 5], [97, 16], [90, 22], [85, 20], [80, 13],
+      [77.5, 8], [73, 19], [68, 24], [60, 25], [56, 26], [59.5, 22.5],
+      [53, 16], [44, 12.6], [39, 21], [35, 29], [36, 36.5], [27, 37],
+    ],
+  },
+  // Japan
+  {
+    color: '#4e8a48',
+    coords: [
+      [130, 31.5], [134, 33.5], [139.5, 35], [141.5, 41], [145, 43.5],
+      [141.5, 45], [139.5, 40], [136, 36.5], [131, 34],
+    ],
+  },
+  // Indonesien / Sumatra-Java-Borneo
+  {
+    color: '#347d3b',
+    coords: [
+      [95.5, 5.5], [105.5, -5.8], [114.5, -8.3], [115.5, -7.2], [106, -4.5], [98, 2.5],
     ],
   },
   {
-    color: '#ba7c42',
+    color: '#38823e',
+    coords: [
+      [109, 1.5], [115, 5.5], [119, 1], [116.5, -3.5], [111, -3],
+    ],
+  },
+  // Neuguinea
+  {
+    color: '#367e3c',
+    coords: [
+      [132, -1], [141, -2.5], [150, -10], [146, -9], [138, -7], [133, -3.5],
+    ],
+  },
+  // Australien
+  {
+    color: '#bd7d42',
     desert: [[133, -24, 14, 7]],
     coords: [
-      [114, -22], [126, -14], [136, -12], [143, -11], [153, -26],
-      [150, -37], [138, -36], [124, -33], [114, -34],
+      [114, -22], [122, -17], [131, -12], [136, -12], [142.5, -11], [146, -18],
+      [153.5, -28], [150, -37.5], [141, -38], [136, -35], [129, -31.5],
+      [122, -34], [115, -34], [113.5, -26],
     ],
   },
+  // Neuseeland
   {
-    color: '#498648',
+    color: '#498848',
     coords: [
-      [167, -46], [172, -43], [178, -36], [174, -37], [170, -43],
+      [167, -46], [172, -43.5], [178, -37.5], [174, -35], [173, -40], [169, -43.5],
+    ],
+  },
+  // Antarktis (klare Kontur am Südpol)
+  {
+    color: '#eaf3fa',
+    isIce: true,
+    coords: [
+      [-180, -76], [-150, -75], [-115, -73], [-80, -72], [-60, -64],
+      [-54, -71], [-30, -74], [0, -70], [40, -68], [80, -67], [125, -66.5],
+      [165, -71], [180, -76], [180, -90], [-180, -90],
     ],
   },
 ];
@@ -219,28 +281,33 @@ function renderContinents(ctx, w, h, fillResolver) {
   }
 }
 
-/** 1. Tag-Textur der Erde mit fBM-Terrain- & Tiefsee-Modulation (SRGBColorSpace) */
+/** 1. Hochauflösende Tag-Textur der Erde (2K) mit klaren Küstenkonturen (SRGBColorSpace) */
 export function createEarthDayFallback() {
-  const w = 1024;
-  const h = 512;
+  const w = 2048;
+  const h = 1024;
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
 
-  // Ozean-Basisverlauf (tiefes Saphirblau, tropisch leicht heller)
+  // Ozean-Basisverlauf (klares Saphirblau, tropisch leicht heller)
   const oceanGrad = ctx.createLinearGradient(0, 0, 0, h);
-  oceanGrad.addColorStop(0.0, '#183f69');
-  oceanGrad.addColorStop(0.18, '#103e74');
-  oceanGrad.addColorStop(0.5, '#0c4b8c');
-  oceanGrad.addColorStop(0.82, '#103e74');
-  oceanGrad.addColorStop(1.0, '#183e66');
+  oceanGrad.addColorStop(0.0, '#17406b');
+  oceanGrad.addColorStop(0.18, '#0f4179');
+  oceanGrad.addColorStop(0.5, '#0b5196');
+  oceanGrad.addColorStop(0.82, '#0f4179');
+  oceanGrad.addColorStop(1.0, '#163e68');
   ctx.fillStyle = oceanGrad;
   ctx.fillRect(0, 0, w, h);
 
-  // Türkiser Küstenschelf um alle Kontinente
+  // Dezenter, präziser Küstenschelf (statt verschwommenem shadowBlur)
   ctx.save();
-  ctx.shadowColor = 'rgba(48, 178, 206, 0.65)';
-  ctx.shadowBlur = 16;
-  renderContinents(ctx, w, h, (c) => c.color);
+  ctx.strokeStyle = 'rgba(56, 189, 218, 0.42)';
+  ctx.lineWidth = 7;
+  for (const c of CONTINENTS) {
+    drawGeoPolygon(ctx, c.coords, w, h);
+    ctx.stroke();
+  }
   ctx.restore();
 
   // Kontinente + Wüsten + Hochgebirge
@@ -257,8 +324,8 @@ export function createEarthDayFallback() {
         const rx = (rxDeg / 360) * w;
         const ry = (ryDeg / 180) * h;
         const g = ctx.createRadialGradient(dx, dy, rx * 0.1, dx, dy, rx);
-        g.addColorStop(0, 'rgba(218, 186, 128, 0.9)');
-        g.addColorStop(0.6, 'rgba(192, 155, 100, 0.6)');
+        g.addColorStop(0, 'rgba(222, 190, 130, 0.92)');
+        g.addColorStop(0.6, 'rgba(196, 158, 102, 0.62)');
         g.addColorStop(1, 'rgba(182, 148, 96, 0)');
         ctx.save();
         ctx.translate(dx, dy);
@@ -277,8 +344,8 @@ export function createEarthDayFallback() {
       const ry = (ryDeg / 180) * h;
       const rad = Math.max(rx, ry);
       const g = ctx.createRadialGradient(mx, my, 1, mx, my, rad);
-      g.addColorStop(0, 'rgba(232, 232, 236, 0.78)');
-      g.addColorStop(0.45, 'rgba(136, 114, 90, 0.62)');
+      g.addColorStop(0, 'rgba(238, 238, 242, 0.8)');
+      g.addColorStop(0.45, 'rgba(138, 116, 92, 0.6)');
       g.addColorStop(1, 'rgba(128, 108, 86, 0)');
       ctx.save();
       ctx.translate(mx, my);
@@ -292,22 +359,15 @@ export function createEarthDayFallback() {
     ctx.restore();
   }
 
-  // Polarkappen
-  const northIce = ctx.createLinearGradient(0, 0, 0, h * 0.11);
-  northIce.addColorStop(0, '#f1f7fc');
-  northIce.addColorStop(0.62, '#dce9f3');
-  northIce.addColorStop(1, 'rgba(220, 233, 243, 0)');
+  // Nordpol-Packeis (kompakt & sauber abgegrenzt)
+  const northIce = ctx.createLinearGradient(0, 0, 0, h * 0.08);
+  northIce.addColorStop(0, '#f3f8fd');
+  northIce.addColorStop(0.7, '#dceaf5');
+  northIce.addColorStop(1, 'rgba(220, 234, 245, 0)');
   ctx.fillStyle = northIce;
-  ctx.fillRect(0, 0, w, h * 0.11);
+  ctx.fillRect(0, 0, w, h * 0.08);
 
-  const southIce = ctx.createLinearGradient(0, h * 0.84, 0, h);
-  southIce.addColorStop(0, 'rgba(225, 236, 244, 0)');
-  southIce.addColorStop(0.32, '#e2edf6');
-  southIce.addColorStop(1, '#f4f9fd');
-  ctx.fillStyle = southIce;
-  ctx.fillRect(0, h * 0.84, w, h * 0.16);
-
-  // Pixel-Level fBM-Mikrotextur (natürliche Landschafts- & Meeresstruktur statt flacher Vektorflächen)
+  // Feine fBM-Mikrotextur (subtil gehalten, damit Kontinente & Küsten gestochen scharf bleiben)
   const fbm = createTileableNoise(314159, 64, 32);
   const img = ctx.getImageData(0, 0, w, h);
   const d = img.data;
@@ -315,26 +375,40 @@ export function createEarthDayFallback() {
     const v = y / h;
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4;
-      const n = fbm(x / w, v, 4, 16, 8) - 0.5;
+      const n = fbm(x / w, v, 4, 18, 9) - 0.5;
       const isOcean = d[idx + 2] > d[idx] + 22 && d[idx + 2] > d[idx + 1] + 8;
-      const amp = isOcean ? 22 : 46;
+      const amp = isOcean ? 10 : 22;
       d[idx] = Math.max(0, Math.min(255, d[idx] + n * amp));
-      d[idx + 1] = Math.max(0, Math.min(255, d[idx + 1] + n * amp * 1.05));
-      d[idx + 2] = Math.max(0, Math.min(255, d[idx + 2] + n * amp * 0.85));
+      d[idx + 1] = Math.max(0, Math.min(255, d[idx + 1] + n * amp * 1.04));
+      d[idx + 2] = Math.max(0, Math.min(255, d[idx + 2] + n * amp * 0.88));
     }
   }
   ctx.putImageData(img, 0, 0);
 
+  // Gestochen scharfe Küstenkonturen NACH dem Rauschen zeichnen
+  ctx.save();
+  for (const c of CONTINENTS) {
+    drawGeoPolygon(ctx, c.coords, w, h);
+    ctx.strokeStyle = c.isIce ? 'rgba(92, 138, 174, 0.85)' : 'rgba(6, 36, 62, 0.88)';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    ctx.strokeStyle = c.isIce ? 'rgba(255, 255, 255, 0.6)' : 'rgba(218, 240, 198, 0.34)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+  }
+  ctx.restore();
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
-/** 2. Roughness-Map (Ozeane stark glänzend ~0.18 für Sonnenreflex, Land matt ~0.92) */
+/** 2. Roughness-Map (2K: Ozeane glänzend ~0.18 für Sonnenreflex, Land matt ~0.92) */
 export function createEarthSpecularFallback() {
-  const w = 1024;
-  const h = 512;
+  const w = 2048;
+  const h = 1024;
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
 
@@ -344,28 +418,24 @@ export function createEarthSpecularFallback() {
   renderContinents(ctx, w, h, (c) => (c.isIce ? '#c8c8c8' : '#ededed'));
 
   ctx.fillStyle = '#d0d0d0';
-  ctx.fillRect(0, 0, w, h * 0.06);
-  ctx.fillRect(0, h * 0.88, w, h * 0.12);
+  ctx.fillRect(0, 0, w, h * 0.055);
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
-/** 3. Höhenrelief / Bump-Map mit fBM-Gebirgsstruktur */
+/** 3. Höhenrelief / Bump-Map (2K) mit klaren Kontinentkanten & fBM-Gebirgsstruktur */
 export function createEarthBumpFallback() {
-  const w = 1024;
-  const h = 512;
+  const w = 2048;
+  const h = 1024;
   const canvas = createCanvas(w, h);
   const ctx = canvas.getContext('2d');
 
   ctx.fillStyle = '#242424';
   ctx.fillRect(0, 0, w, h);
 
-  ctx.save();
-  ctx.filter = 'blur(2px)';
   renderContinents(ctx, w, h, () => '#707070');
-  ctx.restore();
 
   for (const [lon, lat, rxDeg, ryDeg] of MOUNTAINS) {
     const [mx, my] = geoToXY(lon, lat, w, h);
@@ -395,7 +465,7 @@ export function createEarthBumpFallback() {
     for (let x = 0; x < w; x++) {
       const idx = (y * w + x) * 4;
       if (d[idx] > 48) {
-        const n = (fbm(x / w, v, 4, 24, 12) - 0.5) * 75;
+        const n = (fbm(x / w, v, 4, 24, 12) - 0.5) * 55;
         const val = Math.max(48, Math.min(255, d[idx] + n));
         d[idx] = d[idx + 1] = d[idx + 2] = val;
       }
@@ -404,7 +474,7 @@ export function createEarthBumpFallback() {
   ctx.putImageData(img, 0, 0);
 
   const tex = new THREE.CanvasTexture(canvas);
-  tex.anisotropy = 4;
+  tex.anisotropy = 8;
   return tex;
 }
 
@@ -435,8 +505,8 @@ export function createEarthCloudsFallback() {
       const warpY = (fbmB(u + 0.37, v, 3, 6, 3) - 0.5) * 0.09;
       const n = fbmA(u + warpX, Math.max(0, Math.min(0.999, v + warpY)), 5, 10, 5) + bandBoost;
 
-      // Scharfe, lockere Wolkenfelder mit klaren Lücken dazwischen
-      const c = Math.max(0, Math.min(1, (n - 0.52) * 3.1));
+      // Lockere, zarte Wolkenfelder mit großen klaren Sichtfenstern auf die Kontinente
+      const c = Math.max(0, Math.min(1, (n - 0.56) * 3.2));
       const val = Math.round(Math.pow(c, 1.25) * 255);
       const idx = (y * w + x) * 4;
       d[idx] = d[idx + 1] = d[idx + 2] = val;
@@ -650,18 +720,21 @@ export function createLabelSprite(text, options = {}) {
     accent = '#60a5fa',
     scale = 2.6,
     fontSize = 26,
+    subFontSize = 20,
   } = options;
 
-  const canvas = createCanvas(384, subtext ? 120 : 80);
+  const w = 384;
+  const h = subtext ? 124 : 84;
+  const dpr = 2;
+  const canvas = createCanvas(w * dpr, h * dpr);
   const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
+  ctx.scale(dpr, dpr);
 
   const pad = 8;
   const r = 22;
-  ctx.fillStyle = 'rgba(10, 16, 30, 0.86)';
+  ctx.fillStyle = 'rgba(10, 16, 30, 0.88)';
   ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 3.2;
 
   ctx.beginPath();
   ctx.moveTo(pad + r, pad);
@@ -681,16 +754,17 @@ export function createLabelSprite(text, options = {}) {
   ctx.textBaseline = 'middle';
   ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
   ctx.fillStyle = '#f8fafc';
-  ctx.fillText(text, w / 2, subtext ? h * 0.36 : h * 0.52);
+  ctx.fillText(text, w / 2, subtext ? h * 0.37 : h * 0.52);
 
   if (subtext) {
-    ctx.font = `500 20px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
+    ctx.font = `600 ${subFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
     ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(subtext, w / 2, h * 0.72);
+    ctx.fillText(subtext, w / 2, h * 0.74);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   const mat = new THREE.SpriteMaterial({
     map: tex,
     transparent: true,

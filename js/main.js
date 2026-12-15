@@ -414,14 +414,12 @@ function animate(now) {
     const deltaDays = state.speedDaysPerSec * dt;
     state.totalDays += deltaDays;
 
-    // Erdrotation: bei langsamem Tempo 1:1 (Tag/Nacht), bei hohem Tempo sanft gedeckelt
-    // gegen Stroboskop-Effekt, damit Tag & Nacht immer klar ablesbar bleiben.
+    // Deutlich langsamere Erdrotation, damit Kontinente, Delmenhorst und Tag-/Nachtgrenze
+    // bei jedem Tempo ruhig ablesbar bleiben (~1 Umdrehung alle 5,8 s bei Standardtempo).
     const effectiveSpinTurnsPerSec =
-      state.speedDaysPerSec <= 1.5
-        ? state.speedDaysPerSec
-        : 1.5 + Math.log1p(state.speedDaysPerSec - 1.5) * 0.45;
+      0.035 + Math.log1p(state.speedDaysPerSec * 0.45) * 0.09;
     state.earthSpinRad += effectiveSpinTurnsPerSec * Math.PI * 2 * dt;
-    state.cloudDriftRad += 0.08 * dt;
+    state.cloudDriftRad += 0.025 * dt;
     state.sunSpinRad += 0.07 * dt;
   }
 

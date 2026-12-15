@@ -28,7 +28,7 @@ export const MODEL = {
   MOON_ORBIT_TILT_DEG: 5.145,
   YEAR_DAYS: 365,
   MOON_SIDEREAL_DAYS: 27.32166,
-  SPHERE_SEGMENTS: 48, // Performance-Limit für iPads
+  SPHERE_SEGMENTS: 64, // Hohe Konturenschärfe bei iPad-tauglicher Geometrie
 };
 
 /**
@@ -298,10 +298,10 @@ function createDelmenhorstPin(earthRadius) {
 
   const label = createLabelSprite('Delmenhorst', {
     accent: '#ef4444',
-    scale: 1.15,
-    fontSize: 28,
+    scale: 2.05,
+    fontSize: 40,
   });
-  label.position.set(0, stemLen + 0.24, 0);
+  label.position.set(0, stemLen + 0.34, 0);
   pinGroup.add(label);
 
   return pinGroup;
@@ -423,15 +423,16 @@ function createSeasonMarkersHelper(orbitRadius) {
     halo.position.set(x, 0.01, z);
     group.add(halo);
 
-    // Beschriftungs-Sprite leicht außerhalb der Bahn
-    const outFactor = (orbitRadius + 3.2) / orbitRadius;
+    // Beschriftungs-Sprite leicht außerhalb der Bahn (gut lesbare Datumsangaben)
+    const outFactor = (orbitRadius + 3.9) / orbitRadius;
     const label = createLabelSprite(m.dateLabel, {
       subtext: m.title,
       accent: m.accent,
-      scale: 4.5,
-      fontSize: 27,
+      scale: 6.4,
+      fontSize: 38,
+      subFontSize: 23,
     });
-    label.position.set(x * outFactor, 1.35, z * outFactor);
+    label.position.set(x * outFactor, 1.65, z * outFactor);
     group.add(label);
   }
 
@@ -741,7 +742,7 @@ export function createCelestialSystem(scene) {
   const earthMat = new THREE.MeshStandardMaterial({
     roughness: 1.0,
     metalness: 0.04,
-    bumpScale: 0.04,
+    bumpScale: 0.03,
   });
 
   earthMat.map = loadLocalTexture(
@@ -839,7 +840,7 @@ export function createCelestialSystem(scene) {
   const cloudsMat = new THREE.MeshStandardMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.38,
     roughness: 0.92,
     metalness: 0.0,
     depthWrite: false,
@@ -956,9 +957,9 @@ export function createCelestialSystem(scene) {
     const ez = -MODEL.EARTH_ORBIT_RADIUS * Math.sin(orbitAngle);
     earthOrbitAnchor.position.set(ex, 0, ez);
 
-    // 2. Erdrotation (West -> Ost, gegen den Uhrzeigersinn von Nordpol) & schnellere Wolken
+    // 2. Erdrotation (West -> Ost, gegen den Uhrzeigersinn von Nordpol) & sanft driftende Wolken
     earthMesh.rotation.y = state.earthSpinRad;
-    cloudsMesh.rotation.y = state.earthSpinRad * 1.12 + state.cloudDriftRad;
+    cloudsMesh.rotation.y = state.earthSpinRad * 1.04 + state.cloudDriftRad;
 
     // 3. Langsame Eigenrotation der Sonne
     sunMesh.rotation.y = state.sunSpinRad;
