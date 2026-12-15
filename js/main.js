@@ -684,6 +684,7 @@ function animate(now) {
   }
 
   controls.update();
+  system.updateLabelScales(camera, state.cameraMode === 'earth');
   syncDateUI(false);
   if (state.isPlaying && state.autoSpin) {
     syncEarthSpinUI();

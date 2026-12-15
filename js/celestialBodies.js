@@ -302,6 +302,9 @@ function createDelmenhorstPin(earthRadius) {
     fontSize: 40,
   });
   label.position.set(0, stemLen + 0.34, 0);
+  label.userData.baseScaleX = label.scale.x;
+  label.userData.baseScaleY = label.scale.y;
+  pinGroup.userData.labelSprite = label;
   pinGroup.add(label);
 
   return pinGroup;
@@ -405,6 +408,7 @@ function createSunRaysHelper(earthRadius) {
  */
 function createSeasonMarkersHelper(orbitRadius) {
   const group = new THREE.Group();
+  const labelSprites = [];
 
   for (const m of SEASON_MARKERS) {
     const x = orbitRadius * Math.cos(m.angle);
@@ -423,7 +427,7 @@ function createSeasonMarkersHelper(orbitRadius) {
     halo.position.set(x, 0.01, z);
     group.add(halo);
 
-    // Beschriftungs-Sprite leicht außerhalb der Bahn (gut lesbare Datumsangaben)
+    // Beschriftungs-Sprite leicht außerhalb der Bahn (skaliert dynamisch nach Kamera- & Erdabstand)
     const outFactor = (orbitRadius + 3.9) / orbitRadius;
     const label = createLabelSprite(m.dateLabel, {
       subtext: m.title,
@@ -433,9 +437,13 @@ function createSeasonMarkersHelper(orbitRadius) {
       subFontSize: 23,
     });
     label.position.set(x * outFactor, 1.65, z * outFactor);
+    label.userData.baseScaleX = label.scale.x;
+    label.userData.baseScaleY = label.scale.y;
     group.add(label);
+    labelSprites.push(label);
   }
 
+  group.userData.labelSprites = labelSprites;
   return group;
 }
 
@@ -978,6 +986,54 @@ export function createCelestialSystem(scene) {
 
   const _earthPos = new THREE.Vector3();
   const _moonPos = new THREE.Vector3();
+  const _labelPos = new THREE.Vector3();
+
+  /**
+   * Passt die Größe der Datums-Sprites auf der Umlaufbahn (und Delmenhorst bei Extrem-Zoom)
+   * dynamisch an Kamera- und Erdabstand an, sodass im Modus „Erde im Mittelpunkt“ kein
+   * Datums-Label die Ansicht überlagert.
+   */
+  function updateLabelScales(camera, isEarthFocused = false) {
+    earthOrbitAnchor.getWorldPosition(_earthPos);
+    const seasonLabels = seasonMarkersHelper.userData.labelSprites || [];
+
+    for (const label of seasonLabels) {
+      label.getWorldPosition(_labelPos);
+      const distCam = camera.position.distanceTo(_labelPos);
+      const distEarth = _earthPos.distanceTo(_labelPos);
+      const baseW = label.userData.baseScaleX || 6.4;
+      const aspect = (label.userData.baseScaleY || baseW * 0.32) / baseW;
+
+      // In der Übersicht große, gut lesbare Daten; im Nahbereich proportional begrenzen
+      let width = THREE.MathUtils.clamp(distCam * 0.145, 0.75, baseW);
+
+      if (isEarthFocused) {
+        // Je näher die Erde am jeweiligen Jahreszeiten-Datum steht, desto kompakter bleibt das Label
+        const proximityFactor = THREE.MathUtils.lerp(
+          0.52,
+          0.88,
+          THREE.MathUtils.clamp((distEarth - 3.5) / 14.0, 0, 1)
+        );
+        width = Math.min(width, distCam * 0.135) * proximityFactor;
+        width = Math.max(0.65, width);
+      }
+
+      label.scale.set(width, width * aspect, 1);
+      label.material.opacity = isEarthFocused
+        ? THREE.MathUtils.clamp((distCam - 2.2) / 3.5, 0.25, 0.92)
+        : 1.0;
+    }
+
+    const delLabel = delmenhorstHelper.userData.labelSprite;
+    if (delLabel) {
+      delLabel.getWorldPosition(_labelPos);
+      const distCam = camera.position.distanceTo(_labelPos);
+      const baseW = delLabel.userData.baseScaleX || 2.05;
+      const aspect = (delLabel.userData.baseScaleY || baseW * 0.22) / baseW;
+      const width = Math.min(baseW, Math.max(0.75, distCam * 0.3));
+      delLabel.scale.set(width, width * aspect, 1);
+    }
+  }
 
   /** Berechnet die aktuelle Mondphase aus der realen 3D-Sonne-Erde-Mond-Geometrie */
   function getMoonPhaseInfo() {
@@ -1037,6 +1093,7 @@ export function createCelestialSystem(scene) {
     earthMesh,
     helpers,
     update,
+    updateLabelScales,
     getEarthWorldPosition,
     getMoonPhaseInfo,
     setHelperVisible,
