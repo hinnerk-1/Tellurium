@@ -151,6 +151,7 @@ body {
 
 .didactic-card-header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -886,9 +887,12 @@ input[type="range"]::-moz-range-thumb {
 /* --- Bedienungshinweis unten zentriert im 3D-Bereich --- */
 .interaction-hint {
   position: absolute;
-  left: 50%;
+  /* Platz neben „Modellkritik“ links freihalten */
+  left: calc(152px + var(--safe-left));
+  right: 14px;
   bottom: 16px;
-  transform: translateX(-50%);
+  width: fit-content;
+  margin-inline: auto;
   z-index: 5;
   padding: 7px 14px;
   border-radius: 999px;
@@ -897,7 +901,7 @@ input[type="range"]::-moz-range-thumb {
   color: var(--text-secondary);
   font-size: 12px;
   pointer-events: none;
-  white-space: nowrap;
+  text-align: center;
   transition: opacity 0.6s ease;
 }
 
@@ -1006,11 +1010,18 @@ input[type="range"]::-moz-range-thumb {
     border: 1px solid var(--border);
   }
 
+  /* Eingeklappt: eigene Zeile unter der Grafik, verdeckt nichts */
+  .workspace-row {
+    flex-direction: column;
+  }
+
   .control-panel.is-collapsed {
-    top: auto;
-    bottom: 10px;
-    right: calc(10px + var(--safe-right));
-    border-radius: 999px;
+    position: static;
+    width: 100%;
+    border: 0;
+    border-top: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
   }
 
   .control-panel.is-collapsed .panel-toggle {
@@ -1101,6 +1112,133 @@ input[type="range"]::-moz-range-thumb {
 
   .control-panel:not(.is-collapsed) {
     padding-top: max(48px, calc(26px + var(--safe-top)));
+  }
+}
+
+/* --- Handy quer: 3D-Ansicht links, Schaubilder daneben, Steuerung in eigener Spalte rechts --- */
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage-column {
+    flex-direction: row;
+  }
+
+  .didactic-dock {
+    width: 44%;
+    border-top: 0;
+    border-left: 1px solid var(--border);
+  }
+
+  .didactic-dock.is-collapsed {
+    width: auto;
+  }
+
+  .didactic-dock.is-collapsed .didactic-dock-title {
+    display: none;
+  }
+
+  .didactic-dock-title {
+    font-size: 10px;
+  }
+
+  .didactic-toggle-btn {
+    min-height: 32px;
+  }
+
+  .didactic-card-header h2 {
+    font-size: 11px;
+  }
+
+  .didactic-grid {
+    grid-template-columns: 1fr;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .didactic-canvas-wrap {
+    height: 112px;
+  }
+
+  body.panel-open .didactic-dock {
+    display: none;
+  }
+
+  .control-panel.is-collapsed {
+    position: static;
+    width: calc(80px + var(--safe-right));
+    height: 100%;
+    padding-right: var(--safe-right);
+    border: 0;
+    border-left: 1px solid var(--border);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .control-panel.is-collapsed .panel-toggle {
+    height: 100%;
+    padding: 8px 4px;
+    justify-content: center;
+  }
+
+  .control-panel.is-collapsed .panel-toggle-label {
+    flex-direction: column;
+    font-size: 12px;
+  }
+
+  .control-panel.is-collapsed .chevron {
+    display: none;
+  }
+
+  .app-switch-btn {
+    top: 8px;
+  }
+
+  .critique-container {
+    bottom: 8px;
+  }
+
+  /* Bedienhilfe oben rechts, getrennt von „Modellkritik“ unten links */
+  .interaction-hint {
+    display: block;
+    top: 12px;
+    right: 8px;
+    bottom: auto;
+    left: auto;
+    margin: 0;
+  }
+
+  .stage-wrap:has(+ .didactic-dock) .interaction-hint,
+  .hint-desktop {
+    display: none;
+  }
+
+  /* Statusleiste in einer Zeile, damit die Landschaft Platz bekommt */
+  .hud-status {
+    flex-wrap: nowrap;
+    padding-top: 4px;
+    padding-bottom: calc(4px + var(--safe-bottom));
+  }
+
+  .hud-wide .hud-title-row,
+  .hud-wide .hud-season {
+    display: none;
+  }
+
+  .metric-grid {
+    grid-template-columns: repeat(4, auto);
+    gap: 4px;
+  }
+
+  .metric-cell {
+    padding: 4px 8px;
+  }
+
+  .metric-label {
+    font-size: 9.5px;
+  }
+
+  .metric-val {
+    font-size: 11.5px;
+    white-space: nowrap;
   }
 }
 

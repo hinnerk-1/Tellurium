@@ -78,8 +78,9 @@ const getViewportSize = () => ({
 
 const initSize = getViewportSize();
 const initAspect = initSize.width / initSize.height;
+// Abstand so wählen, dass die Erdbahn samt Datumsschildern links und rechts ganz sichtbar bleibt
 const getOverviewFactor = (aspect) =>
-  aspect < 1.45 ? Math.min(2.6, 1.48 / Math.max(aspect, 0.45)) : 1.0;
+  aspect < 1.6 ? Math.min(3.2, 1.6 / Math.max(aspect, 0.45)) : 1.0;
 const portraitFactor = getOverviewFactor(initAspect);
 
 const camera = new THREE.PerspectiveCamera(
@@ -134,6 +135,7 @@ const state = {
   cloudDriftRad: 0,
   sunSpinRad: 0,
   cameraMode: 'overview', // 'overview' | 'earth'
+  fitOverview: true, // Übersicht noch nicht von Hand verändert
 };
 
 function getDelmenhorstSolarHours() {
@@ -233,6 +235,11 @@ function resizeViewport() {
   camera.updateProjectionMatrix();
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(width, height);
+  // Solange die Ansicht unberührt ist, Erdbahn nach jeder Größenänderung neu einpassen
+  if (state.fitOverview && !camTransition.active) {
+    const pf = getOverviewFactor(camera.aspect);
+    camera.position.set(0, 20 * pf, 40 * pf);
+  }
 }
 
 function setPanelCollapsed(collapsed) {
@@ -362,6 +369,7 @@ function getEarthCloseOffset(distScale = 1.0) {
 function applyZoomSlider(pct) {
   const t = THREE.MathUtils.clamp(pct / 100, 0, 1);
   camTransition.active = false;
+  state.fitOverview = t === 0;
   system.getEarthWorldPosition(currEarthPos);
 
   const { width, height } = getViewportSize();
@@ -392,6 +400,7 @@ function applyZoomSlider(pct) {
 
 function setCameraMode(mode) {
   state.cameraMode = mode;
+  state.fitOverview = mode === 'overview';
   ui.camOverviewBtn.classList.toggle('is-active', mode === 'overview');
   ui.camEarthBtn.classList.toggle('is-active', mode === 'earth');
 
@@ -605,6 +614,7 @@ window.addEventListener('keydown', (e) => {
 
 // Bei Nutzer-Interaktion mit OrbitControls laufende Kamera-Animation abbrechen & Hinweis ausblenden
 controls.addEventListener('start', () => {
+  state.fitOverview = false;
   camTransition.active = false;
   if (ui.hint) ui.hint.classList.add('is-hidden');
 });
