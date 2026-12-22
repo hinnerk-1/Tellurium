@@ -1,0 +1,51 @@
+/* Probe B „Ein Baum, ein Jahr“. Die Bedienfarbe wandert mit der Jahreszeit. */
+:root { --tinte: #10203a; --leise: #4a5a70; --bedien: #9a5400; --linie: #c5d0dd; --flaeche: #ffffff; }
+body[data-jz="0"] { --bedien: #33752a; }
+body[data-jz="1"] { --bedien: #9a5400; }
+body[data-jz="2"] { --bedien: #9c3b2a; }
+body[data-jz="3"] { --bedien: #2c64a8; }
+body { background: #f4f7fb; color: var(--tinte); font-family: "Avenir Next", Figtree, system-ui, sans-serif; }
+.app { height: 100svh; min-height: 640px; display: flex; flex-direction: column; }
+.oben { flex: 1; min-height: 0; display: flex; }
+aside { width: 340px; flex: none; padding: 16px 24px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+h1 { font-size: 20px; line-height: 1.2; font-weight: 700; }
+.ansicht { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: #dfe7f0; }
+.ansicht a { flex: 1; min-height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 8px; text-decoration: none; font-weight: 600; }
+.ansicht a[aria-current] { background: var(--tinte); color: #fff; }
+.frage { font-size: 26px; line-height: 1.12; letter-spacing: -.02em; font-weight: 800; min-height: 117px; }
+.werte { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.werte dd { font-size: 25px; line-height: 1.1; font-weight: 800; }
+.werte .breit { grid-column: 1 / -1; }
+.werte dt { font-size: 14px; color: var(--leise); }
+#satz { font-size: 15px; min-height: 63px; }
+p.mond { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.aktionen { position: absolute; top: 12px; right: 12px; display: flex; gap: 8px; }
+.aktionen button { border: 1px solid var(--linie); border-radius: 10px; background: #fff; padding: 0 16px; font-weight: 600; font-size: 15px; }
+.buehne { flex: 1; background: #0b1730; }
+.jahr { position: relative; height: 140px; flex: none; overflow: hidden; }
+.himmel, .wiese { position: absolute; inset: 0; }
+.himmel { background: linear-gradient(90deg, #c3d2df, #bfe0ee 30%, #9fd3f0 50%, #ecd9bd 78%, #c3d2df); }
+.wiese { top: 66%; background: linear-gradient(90deg, #f3f7fa, #d3dcc9 15%, #8fbf62 32%, #6fa548 55%, #c3a24d 72%, #a58d6c 88%, #f3f7fa); }
+.panorama { position: absolute; inset: 0; width: 100%; height: 100%; }
+.jahr .monate { position: absolute; left: 0; right: 0; bottom: 0; background: var(--tinte); color: #fff; font-weight: 600; line-height: 26px; }
+.jahr input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: ew-resize; touch-action: pan-y; }
+.griff { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 4px; margin-left: -2px; background: var(--bedien); box-shadow: 0 0 0 2px #fff; pointer-events: none; }
+.griff span { position: absolute; top: 8px; left: 0; transform: translateX(calc(-1 * var(--pos))); white-space: nowrap; padding: 8px 12px; border-radius: 8px; background: var(--bedien); box-shadow: 0 0 0 2px #fff; color: #fff; font-weight: 700; font-size: 17px; line-height: 1.1; }
+.jahr input:focus-visible + .griff { outline: 3px solid #ba6a13; outline-offset: 3px; }
+@media (max-width: 1000px) {
+  .app { height: auto; }
+  .oben { flex-direction: column; }
+  .oben, .app { min-height: 0; }
+  aside { display: contents; }
+  .oben > * > * { margin-left: 16px; margin-right: 16px; }
+  h1 { order: 1; margin-top: 12px; }
+  .ansicht { order: 2; margin-top: 8px; margin-bottom: 12px; }
+  .buehne { order: 3; flex: none; height: min(98vw, 50svh); }
+  .oben > .buehne > * { margin: 0; }
+  .frage, .werte, #satz, p.mond, .lauf, details { order: 5; margin-top: 16px; min-height: 0; }
+  .frage { font-size: 24px; margin-top: 132px; }
+  details:last-of-type { margin: 0 16px 24px; }
+  .aktionen { left: 16px; }
+  .aktionen button { padding: 0 12px; }
+  .jahr { position: absolute; left: 0; right: 0; top: calc(108px + min(98vw, 50svh)); height: 116px; }
+}

@@ -1,0 +1,101 @@
+/* Probe A „Das Messinginstrument“ */
+:root { --tinte: #14233b; --leise: #46566a; --bedien: #1b3a6b; --messing: #a87b2f; --linie: #9fb0c0; --flaeche: #f6f8fa; }
+body { color: var(--tinte); font-family: "Avenir Next", "Source Sans 3", system-ui, sans-serif; background: radial-gradient(ellipse at 38% 40%, #f7f9fa 0, #e8edf1 55%, #d6dee5 100%) fixed; }
+h1, h2, h3, #hoehe, dd, output, .segment, .ansicht { font-family: Futura, "Jost", "Avenir Next", sans-serif; }
+.app { height: 100svh; min-height: 640px; padding: 16px 24px; display: flex; flex-direction: column; gap: 8px; max-width: 1550px; margin: 0 auto; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.marke { display: grid; gap: 8px; width: 270px; }
+h1 { font-size: 26px; line-height: 1; font-weight: 500; }
+.ansicht { display: flex; gap: 4px; padding: 4px; border: 1px solid var(--linie); border-radius: 26px; background: var(--flaeche); }
+.ansicht a { min-height: 44px; display: flex; align-items: center; justify-content: center; padding: 0 24px; border-radius: 22px; text-decoration: none; }
+.ansicht a[aria-current] { background: var(--bedien); color: #fff; }
+.aktionen { display: flex; gap: 8px; }
+.aktionen button, .schnell button { border: 1px solid var(--bedien); border-radius: 8px; background: transparent; padding: 0 16px; font-weight: 600; color: var(--bedien); }
+.frage { font-size: clamp(24px, 3vw, 36px); line-height: 1.1; font-weight: 500; }
+.flaeche { flex: 1; min-height: 0; display: flex; gap: 24px; }
+.links { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.buehne { flex: 1; margin: 0 -24px; }
+.blick { left: 24px; right: 24px; }
+.datum output { font-size: 22px; }
+.datum label { color: var(--leise); }
+.monate { color: var(--leise); }
+.monate span { border-left: 1px solid var(--linie); }
+.schnell { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.schnell button[aria-pressed=true] { background: var(--bedien); color: #fff; }
+.lauf { gap: 12px; }
+.lauf .zeile { font-size: 15px; gap: 4px; }
+aside { width: 292px; flex: none; padding-left: 24px; border-left: 1px solid var(--linie); display: flex; flex-direction: column; gap: 12px; overflow-y: auto; }
+h3 { font-size: 15px; font-weight: 500; color: var(--leise); }
+.messbild { position: relative; }
+.messer, .licht { width: 100%; display: block; }
+#hoehe { position: absolute; right: 0; bottom: 20px; font-size: 36px; line-height: 1; font-weight: 500; }
+.bogen { fill: none; stroke: var(--messing); stroke-width: 10; }
+.striche { fill: none; stroke: #fff; stroke-width: 8; stroke-dasharray: 1.5 16.65; }
+.boden { stroke: var(--tinte); stroke-width: 2; }
+.zeiger { stroke: #d08a12; stroke-width: 4; stroke-linecap: round; }
+.nabe { fill: var(--tinte); }
+.lichtkopf { display: flex; justify-content: space-between; align-items: baseline; margin-top: 8px; font-size: 15px; }
+.buendel { fill: #e9ab35; opacity: .55; }
+.erdboden { fill: #c4ced7; }
+.fleck { stroke: #b3650a; stroke-width: 6; }
+dl { margin-top: 8px; }
+dl div { display: flex; justify-content: space-between; align-items: center; min-height: 36px; border-top: 1px solid #c3ced8; }
+dt { color: var(--leise); font-size: 15px; }
+dd { font-size: 18px; }
+.mond { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+aside { padding-right: 8px; margin-right: -8px; }
+#satz { min-height: 76px; padding-top: 8px; border-top: 1px solid #c3ced8; }
+@media (max-width: 760px) {
+  .app { height: auto; padding: 12px 16px 24px; }
+  header { flex-wrap: wrap; gap: 12px; }
+  .marke { width: auto; flex: 1; }
+  h1 { font-size: 22px; }
+  .ansicht { order: 3; width: 100%; }
+  .ansicht a { flex: 1; }
+  .aktionen button { padding: 0 10px; font-size: 14px; }
+  .aktionen #zurueck { display: none; }
+  .flaeche { flex-direction: column; gap: 16px; }
+  .buehne { flex: none; height: min(90vw, 50svh); margin: 0 -16px; }
+  .blick { left: 16px; right: 16px; top: 0; bottom: auto; }
+  .schnell { gap: 4px; }
+  .schnell button { padding: 0; font-size: 14px; }
+  aside { width: auto; padding: 0; border: 0; overflow: visible; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .app { height: auto; min-height: 100svh; }
+  .flaeche { flex-direction: column; }
+  .buehne { flex: none; height: 52svh; }
+  aside { width: auto; padding: 0; border: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px 32px; grid-template-rows: auto auto 1fr; }
+  .mess { grid-row: span 3; }
+}
+/* Der Schatten des Instruments läuft weich in den Grund aus, statt an der Bühnenkante abzubrechen */
+.buehne canvas { -webkit-mask-image: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); -webkit-mask-composite: source-in; mask-image: linear-gradient(#000 95%, transparent), linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-composite: intersect; }
+.bisher { min-height: 44px; display: flex; align-items: center; border-top: 1px solid var(--linie); color: var(--bedien); font-weight: 600; text-decoration: none; }
+.bisher:hover { text-decoration: underline; }
+
+/* ---------- Schulhof ---------- */
+.regelpaar { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 32px; }
+.schnell.drei { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.schulhof .schnell button { padding: 0 4px; }
+.schulhof .schnell button:disabled { opacity: .45; cursor: default; }
+.stunden { justify-content: space-between; }
+.stunden span { border: 0; }
+.schulhof dl div { min-height: 32px; }
+.schulhof dd.wort { font-size: 16px; }
+.schulhof #satz { min-height: 54px; }
+.haken.eine { grid-template-columns: 1fr; }
+.klein { font-size: 15px; color: var(--leise); padding-bottom: 8px; }
+input[type=radio] { width: 22px; height: 22px; margin: 0; accent-color: var(--bedien); flex: none; }
+.schulhof .buehne canvas { -webkit-mask-image: none; mask-image: none; }
+@media (max-width: 760px) {
+  .regelpaar { grid-template-columns: 1fr; gap: 16px; }
+  .schulhof .links .buehne { height: min(108vw, 52svh); }
+  .schulhof .blick { gap: 4px; }
+  .schulhof .blick .segment button { min-width: 44px; padding: 0 8px; font-size: 15px; }
+}
+.lauf .segment { flex: 1; }
+.lauf .segment button { flex: 1; min-width: 44px; padding: 0 4px; }
+.schulhof .buehne { margin: 0; border-radius: 12px; }
+.schulhof .blick { left: 0; right: 0; bottom: 0; }
+@media (max-width: 760px) { .schulhof .blick { bottom: auto; } }
+.schulhof .buehne:is([data-ansicht=alles], [data-ansicht=oben]) canvas { -webkit-mask-image: linear-gradient(#000 93%, transparent); mask-image: linear-gradient(#000 93%, transparent); }

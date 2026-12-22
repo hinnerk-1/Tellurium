@@ -426,6 +426,13 @@ body {
   color: #ffffff;
 }
 
+/* Zweiter Knopf direkt unter dem Perspektivwechsel: Hinweis auf den Entwurf der neuen Ansicht */
+.preview-link {
+  margin-top: 52px;
+  border-color: rgba(251, 191, 36, 0.6);
+  color: #fef3c7;
+}
+
 .nav-switch-btn {
   text-decoration: none;
   width: 100%;

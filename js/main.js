@@ -221,6 +221,7 @@ const ui = {
   toggleSeasons: document.getElementById('toggle-seasons'),
   toggleDelmenhorst: document.getElementById('toggle-delmenhorst'),
   horizonLink: document.getElementById('horizon-link'),
+  previewLink: document.getElementById('preview-link'),
   critiqueTrigger: document.getElementById('critique-trigger'),
   critiqueCard: document.getElementById('critique-card'),
   critiqueClose: document.getElementById('critique-close'),
@@ -309,6 +310,9 @@ function syncDateUI(force = false) {
 
   if (ui.horizonLink) {
     ui.horizonLink.href = `./igs-delmenhorst.html?day=${roundedDay}`;
+  }
+  if (ui.previewLink) {
+    ui.previewLink.href = `./probe/a-weltraum.html?day=${roundedDay}`;
   }
 }
 

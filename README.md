@@ -12,6 +12,10 @@ python3 -m http.server 8080
 
 und öffne anschließend `http://localhost:8080` im Browser.
 
+## Bisherige und neue Ansicht
+
+Das bisherige Modell (`index.html` und `igs-delmenhorst.html`) bleibt dauerhaft erhalten. Die neue Ansicht entsteht daneben in `probe/` und ersetzt es nicht. Ein Knopf oben links in beiden Seiten führt zum Entwurf (`probe/a-weltraum.html`, `probe/a-schulhof.html`), von dort geht es über „Bisherige Ansicht“ zurück. Gewählt am 22.12.2026: Entwurf A mit schlichtem Arm, ohne Zahnräder.
+
 ## Projektstruktur
 
 - `index.html` – **Weltraum-Perspektive (3D-Tellurium):** Sonne–Erde–Mond-System inkl. einklappbarem Steuerungs-Panel und Modellkritik-Overlay

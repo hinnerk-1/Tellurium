@@ -219,6 +219,7 @@ const ui = {
   toggleCompass: document.getElementById('toggle-compass'),
 
   telluriumLink: document.getElementById('tellurium-link'),
+  previewLink: document.getElementById('preview-link'),
   critiqueTrigger: document.getElementById('critique-trigger'),
   critiqueCard: document.getElementById('critique-card'),
   critiqueClose: document.getElementById('critique-close'),
@@ -317,6 +318,9 @@ function syncSimulation() {
     // Tellurium-Link mit aktuellem Datum aktuell halten!
     if (ui.telluriumLink) {
       ui.telluriumLink.href = `./index.html?day=${roundedDay}`;
+    }
+    if (ui.previewLink) {
+      ui.previewLink.href = `./probe/a-schulhof.html?day=${roundedDay}`;
     }
 
     // Tageslänge & Auf-/Untergang
