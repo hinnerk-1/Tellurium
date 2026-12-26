@@ -109,8 +109,9 @@ controls.dampingFactor = 0.06;
 controls.enablePan = false;
 controls.minDistance = 6.5;
 controls.maxDistance = 150;
-controls.maxPolarAngle = Math.PI * 0.92;
-controls.minPolarAngle = Math.PI * 0.06;
+// frei drehbar: rundum und bis zur senkrechten Auf- und Untersicht
+controls.minPolarAngle = 0;
+controls.maxPolarAngle = Math.PI;
 controls.target.set(0, 0, 0);
 controls.update();
 
