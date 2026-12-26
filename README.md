@@ -35,4 +35,4 @@ Tellurium-Ansicht im Stil der übrigen Lernmodelle, Stilreferenz ist `modellauge
 - `js/palette.js` – Farben für 3D-Szene und Schaubilder
 - `assets/textures/` – Erde nach NASA Blue Marble ([SVS 2915](https://svs.gsfc.nasa.gov/2915)), Glanz- und Reliefkarte daraus abgeleitet, Mond nach NASA LRO ([SVS 4720](https://svs.gsfc.nasa.gov/4720)). Farben leicht angepasst.
 - Sternenhimmel und Weltall-Hintergrund entfallen zugunsten des Papiergrunds.
-- In der Modell-Sammlung steht beim Eintrag `tellurium` in `modelle.json` `"ordner": ["assets"]`, weil die Texturen erst zur Laufzeit geladen werden.
+- In der Modell-Sammlung steht beim Eintrag `tellurium` in `modelle.json` `"ordner": ["assets/textures"]`, weil die Texturen erst zur Laufzeit geladen werden.
