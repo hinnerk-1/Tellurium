@@ -1,5 +1,5 @@
 /**
- * Farben des Entwurfs „Präparat“ für die Tellurium-Ansicht (Stilreferenz: modellauge-3d).
+ * Farben der Gestaltung „Präparat“ für die Tellurium-Ansicht (Stilreferenz: modellauge-3d).
  * Nur Farben, keine Logik. Die Sonnenbahn-Seite nutzt weiterhin ihre eigenen Farben.
  */
 export const PALETTE = {
