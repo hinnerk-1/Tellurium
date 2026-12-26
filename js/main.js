@@ -69,7 +69,7 @@ function formatZenithText(latDeg) {
 const container = document.getElementById('canvas-container');
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x0d1830);
+// Hintergrund: Papierverlauf aus css/praeparat.css, der Renderer zeichnet durchsichtig darüber
 
 const getViewportSize = () => ({
   width: Math.max(1, container.clientWidth || window.innerWidth),
@@ -93,12 +93,13 @@ camera.position.set(0, 20 * portraitFactor, 40 * portraitFactor);
 
 const renderer = new THREE.WebGLRenderer({
   antialias: true,
+  alpha: true,
   powerPreference: 'high-performance',
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 renderer.setSize(initSize.width, initSize.height);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.15;
+renderer.toneMappingExposure = 1.05;
 container.appendChild(renderer.domElement);
 
 // --- 2. OrbitControls (Maus + Touch, gedämpft) ---

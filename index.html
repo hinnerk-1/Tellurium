@@ -4,15 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="3D-Tellurium" />
-  <meta name="theme-color" content="#0b1324" />
+  <meta name="theme-color" content="#f6eee5" />
+  <meta name="color-scheme" content="only light" />
+  <meta name="darkreader-lock" />
   <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="icon" type="image/png" sizes="64x64" href="./favicon.png" />
   <title>3D-Tellurium – Sonne, Erde &amp; Mond</title>
   <link rel="stylesheet" href="./css/style.css?v=20261215d" />
+  <link rel="stylesheet" href="./css/praeparat.css?v=20261226a" />
 </head>
 <body>
   <div class="app-shell">
@@ -187,22 +190,22 @@
         />
         <div class="season-grid" role="group" aria-label="Schnellwahl Jahreszeiten">
           <button type="button" class="season-btn" data-day="80" data-season="spring">
-            <span class="season-swatch" style="--swatch:#4ade80"></span>
+            <span class="season-swatch" style="--swatch:#4f8f5a"></span>
             <span class="season-date">21. März</span>
             <span class="season-name">Frühling</span>
           </button>
           <button type="button" class="season-btn is-active" data-day="172" data-season="summer">
-            <span class="season-swatch" style="--swatch:#facc15"></span>
+            <span class="season-swatch" style="--swatch:#a36606"></span>
             <span class="season-date">21. Juni</span>
             <span class="season-name">Sommer</span>
           </button>
           <button type="button" class="season-btn" data-day="266" data-season="autumn">
-            <span class="season-swatch" style="--swatch:#fb923c"></span>
+            <span class="season-swatch" style="--swatch:#b0522a"></span>
             <span class="season-date">23. Sept.</span>
             <span class="season-name">Herbst</span>
           </button>
           <button type="button" class="season-btn" data-day="355" data-season="winter">
-            <span class="season-swatch" style="--swatch:#60a5fa"></span>
+            <span class="season-swatch" style="--swatch:#3d7396"></span>
             <span class="season-date">21. Dez.</span>
             <span class="season-name">Winter</span>
           </button>
@@ -302,32 +305,32 @@
         <div class="toggle-list">
           <label class="toggle-item">
             <input type="checkbox" id="toggle-axis" checked />
-            <span class="swatch" style="--swatch:#f87171"></span>
+            <span class="swatch" style="--swatch:#a63a2e"></span>
             <span>Erdachse (23,5° konstant)</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-equator" checked />
-            <span class="swatch" style="--swatch:#38bdf8"></span>
+            <span class="swatch" style="--swatch:#0a7f8c"></span>
             <span>Äquator (0°)</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-tropics" checked />
-            <span class="swatch" style="--swatch:#f59e0b"></span>
+            <span class="swatch" style="--swatch:#c07f12"></span>
             <span>Nördl. &amp; südl. Wendekreis (±23,5°)</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-sunrays" checked />
-            <span class="swatch" style="--swatch:#fde047"></span>
+            <span class="swatch" style="--swatch:#d08a1c"></span>
             <span>Parallele Sonnenstrahlen</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-seasons" checked />
-            <span class="swatch" style="--swatch:#4ade80"></span>
+            <span class="swatch" style="--swatch:#4f8f5a"></span>
             <span>Jahreszeiten auf der Ekliptik</span>
           </label>
           <label class="toggle-item">
             <input type="checkbox" id="toggle-delmenhorst" checked />
-            <span class="swatch" style="--swatch:#ef4444"></span>
+            <span class="swatch" style="--swatch:#94362a"></span>
             <span>Standort Delmenhorst (53,1° N)</span>
           </label>
         </div>
@@ -350,8 +353,8 @@
         <span class="hud-zenith" id="hud-zenith">Zenit: 23,5° N (Nördl. Wendekreis)</span>
         <span class="hud-moon" id="hud-moon">
           <svg id="moon-phase-svg" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
-            <circle cx="12" cy="12" r="10" fill="#1e293b" stroke="#64748b" stroke-width="1.2"></circle>
-            <path id="moon-lit-path" d="" fill="#fde68a"></path>
+            <circle cx="12" cy="12" r="10" fill="#6d625a" stroke="#533e2a" stroke-width="1.2"></circle>
+            <path id="moon-lit-path" d="" fill="#fff3cf"></path>
           </svg>
           <span id="hud-moon-label">Mond: –</span>
         </span>
@@ -359,6 +362,6 @@
     </footer>
   </div>
 
-  <script type="module" src="./js/main.js?v=20261215e"></script>
+  <script type="module" src="./js/main.js?v=20261226a"></script>
 </body>
 </html>

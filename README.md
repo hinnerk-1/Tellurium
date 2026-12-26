@@ -26,3 +26,13 @@ und öffne anschließend `http://localhost:8080` im Browser.
 - `js/fallbacks.js` – Prozedurale Canvas-Fallback-Texturen & 3D-Label-Sprites
 - `vendor/three/` – Lokal gebündelte ES-Module (`three.module.min.js` & `OrbitControls.js`)
 - `assets/textures/` – Optionaler Ordner für eigene 2K-`.webp`-Texturen (Anleitung in `assets/textures/README.md`)
+
+## Entwurf „Präparat“ (Zweig `claude/entwurf-praeparat`)
+
+Tellurium-Ansicht im Stil der übrigen Lernmodelle, Stilreferenz ist `modellauge-3d`. Geändert sind nur Farben, Schrift, Licht und Oberflächen. Navigation, Texte, Reihenfolge und Steuerungslogik sind unverändert, die Sonnenbahn-Seite ebenso.
+
+- `css/praeparat.css` – Gestaltung, wird nach `style.css` geladen und nur von `index.html` eingebunden
+- `js/palette.js` – Farben für 3D-Szene und Schaubilder
+- `assets/textures/` – Erde nach NASA Blue Marble ([SVS 2915](https://svs.gsfc.nasa.gov/2915)), Glanz- und Reliefkarte daraus abgeleitet, Mond nach NASA LRO ([SVS 4720](https://svs.gsfc.nasa.gov/4720)). Farben leicht angepasst.
+- Sternenhimmel und Weltall-Hintergrund entfallen zugunsten des Papiergrunds.
+- Vor einer Auslieferung in der Modell-Sammlung braucht der Eintrag `tellurium` in `modelle.json` `"ordner": ["assets"]`, weil die Texturen erst zur Laufzeit geladen werden.

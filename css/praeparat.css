@@ -1,0 +1,125 @@
+/* Entwurf „Präparat“: Farben, Schrift und Flächen der Tellurium-Ansicht im Stil der Lernmodelle.
+   Wird nach style.css geladen und nur von index.html eingebunden. Aufbau, Reihenfolge und Maße
+   der Bereiche bleiben aus style.css, damit Navigation und Funktionen unverändert sind. */
+:root {
+  color-scheme: only light;
+  --bg-space: #f6eee5;
+  --surface: rgba(255, 250, 244, 0.92);
+  --surface-strong: #f9f2e9;
+  --surface-hover: #e8e4d7;
+  --border: #c5b7a5;
+  --border-strong: #a8967f;
+  --text-primary: #282725;
+  --text-secondary: #6d625a;
+  --accent: #086c68;
+  --accent-bg: #086c68;
+  --warn: #c07f12;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: none;
+  --deep: #07534f;
+  --focus: #ba6a13;
+}
+html, body { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Bühne: warmes Papier statt Weltall */
+.stage-wrap { background: radial-gradient(ellipse at 42% 38%, #fff8ed 0, #f6eee5 55%, #ede0d0 100%); }
+
+/* Knöpfe: Petrolrahmen, aktiv gefüllt */
+.app-switch-btn, .critique-trigger, .control-panel.is-collapsed, .didactic-toggle-btn {
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: var(--surface-strong);
+  color: var(--deep);
+}
+.app-switch-btn, .critique-trigger { min-height: 44px; font-size: 14px; font-weight: 650; }
+.app-switch-btn:hover, .critique-trigger:hover, .didactic-toggle-btn:hover { border-color: var(--accent); background: var(--surface-hover); color: var(--deep); }
+.critique-trigger[aria-expanded="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+.seg-btn, .season-btn, .btn-primary, .btn-primary[aria-pressed="false"] {
+  min-height: 44px;
+  border: 1px solid var(--accent);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--deep);
+  font-weight: 650;
+}
+.seg-btn { padding-inline: 4px; font-size: 12.5px; }
+.seg-btn:hover, .season-btn:hover, .btn-primary:hover { border-color: var(--accent); background: var(--surface-hover); color: var(--deep); }
+.seg-btn.is-active, .season-btn.is-active, .btn-primary[aria-pressed="false"] { background: var(--accent); color: #fff; }
+.season-btn.is-active .season-name { color: #fff; }
+.seg-btn.is-active:hover, .season-btn.is-active:hover, .btn-primary[aria-pressed="false"]:hover { background: var(--deep); color: #fff; }
+.season-btn { padding-left: 16px; }
+.season-swatch { left: 5px; top: 8px; bottom: 8px; width: 5px; border-radius: 3px; }
+.season-btn.is-active .season-swatch { box-shadow: 0 0 0 1px #fffaf4; }
+.season-date { font-size: 13px; }
+.season-name { font-size: 12px; }
+
+/* Steuerung */
+.control-panel { background: var(--surface-strong); }
+.panel-toggle { color: var(--text-primary); font: 700 17px/1.2 Georgia, serif; }
+.panel-toggle:hover, .toggle-item:hover, .icon-close:hover { background: var(--surface-hover); color: var(--deep); }
+.control-panel.is-collapsed .panel-toggle { border-radius: 8px; color: var(--deep); }
+.panel-close-pill { border-color: var(--accent); border-radius: 8px; background: transparent; color: var(--deep); font: 650 13px/1.1 system-ui, sans-serif; }
+.control-section + .control-section { border-top-color: var(--border); }
+.section-header { color: var(--text-primary); font-size: 13.5px; font-weight: 700; letter-spacing: 0; text-transform: none; }
+.value-badge { color: var(--deep); font-size: 13px; font-weight: 700; }
+.toggle-item { min-height: 40px; }
+.compact-toggle { min-height: 36px; font-size: 13px; }
+.toggle-item input[type="checkbox"] { width: 20px; height: 20px; }
+.swatch { width: 11px; height: 11px; }
+input[type="range"] { height: 36px; }
+input[type="range"]::-webkit-slider-runnable-track { background: #988876; }
+input[type="range"]::-moz-range-track { background: #988876; }
+input[type="range"]::-webkit-slider-thumb { width: 24px; height: 24px; margin-top: -9px; border: 2px solid #fffaf4; background: var(--accent); box-shadow: 0 0 0 1px var(--deep); }
+input[type="range"]::-moz-range-thumb { border: 2px solid #fffaf4; background: var(--accent); }
+
+/* Modellkritik */
+.critique-card { border-color: var(--accent); background: #fffaf4; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 12px 32px rgba(73, 55, 33, 0.16); }
+.critique-header h2 { color: var(--text-primary); font: 700 16px/1.25 Georgia, serif; }
+.critique-list { color: var(--text-primary); font-size: 13px; }
+.critique-list strong { color: var(--deep); }
+.icon-close { width: 44px; height: 44px; margin: -8px -8px 0 0; color: var(--deep); }
+.interaction-hint { border: 0; border-radius: 4px; background: rgba(246, 238, 229, 0.88); color: var(--text-secondary); }
+
+/* Schaubilder */
+.didactic-dock { border-top-color: var(--border); background: var(--surface-strong); }
+.didactic-dock-bar { border-bottom-color: var(--border); }
+.didactic-dock-title { color: var(--text-primary); font-size: 13px; letter-spacing: 0; text-transform: none; }
+.didactic-toggle-btn { min-height: 32px; font-size: 13px; font-weight: 650; }
+.didactic-card { padding: 4px 0; border: 0; border-radius: 0; background: transparent; }
+.didactic-card-header h2 { color: var(--text-primary); font: 700 15px/1.2 Georgia, serif; }
+.didactic-badge { border-radius: 6px; background: #fffaf4; font-size: 12px; }
+.didactic-canvas-wrap { border-color: var(--border); border-radius: 8px; background: #fffaf4; }
+.didactic-caption { color: var(--text-secondary); font-size: 12.5px; }
+
+/* Statusleiste */
+.hud-status { border-top-color: var(--border); background: var(--surface-strong); }
+.hud-dot { width: 24px; height: 5px; border-radius: 3px; background: var(--accent); box-shadow: none; }
+.hud-status h1 { color: var(--text-primary); font: 700 17px/1.2 Georgia, serif; letter-spacing: 0; text-transform: none; }
+.hud-date { color: var(--deep); font-size: 17px; }
+.hud-season { color: var(--text-primary); }
+.hud-zenith, .hud-moon { color: var(--text-secondary); font-size: 13px; }
+
+@media (max-width: 900px) and (min-width: 601px) {
+  .didactic-card-header h2 { font-size: 13px; letter-spacing: -0.01em; }
+}
+@media (max-width: 600px) {
+  .control-panel.is-collapsed { border: 0; border-top: 1px solid var(--border); border-radius: 0; background: var(--surface-strong); }
+  .control-panel:not(.is-collapsed) { border-color: var(--accent); box-shadow: 0 -4px 16px rgba(73, 55, 33, 0.2); }
+  .control-panel:not(.is-collapsed) .panel-toggle::before { background: var(--border); }
+  .hud-status h1 { font-size: 15px; }
+  .hud-zenith, .hud-moon { font-size: 12px; }
+  .didactic-dock-title { font-size: 12px; }
+  .season-btn { padding-left: 16px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .control-panel.is-collapsed { border: 0; border-left: 1px solid var(--border); border-radius: 0; background: var(--surface-strong); }
+  .didactic-dock { border-left-color: var(--border); }
+  .didactic-dock-title { font-size: 11.5px; }
+  .didactic-card-header h2 { font-size: 13px; }
+  .hud-status h1 { font-size: 15px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

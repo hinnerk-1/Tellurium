@@ -721,6 +721,10 @@ export function createLabelSprite(text, options = {}) {
     scale = 2.6,
     fontSize = 26,
     subFontSize = 20,
+    fill = 'rgba(10, 16, 30, 0.88)',
+    ink = '#f8fafc',
+    subInk = '#cbd5e1',
+    family = '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
   } = options;
 
   const w = 384;
@@ -732,7 +736,7 @@ export function createLabelSprite(text, options = {}) {
 
   const pad = 8;
   const r = 22;
-  ctx.fillStyle = 'rgba(10, 16, 30, 0.88)';
+  ctx.fillStyle = fill;
   ctx.strokeStyle = accent;
   ctx.lineWidth = 3.2;
 
@@ -752,13 +756,13 @@ export function createLabelSprite(text, options = {}) {
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.font = `700 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-  ctx.fillStyle = '#f8fafc';
+  ctx.font = `700 ${fontSize}px ${family}`;
+  ctx.fillStyle = ink;
   ctx.fillText(text, w / 2, subtext ? h * 0.37 : h * 0.52);
 
   if (subtext) {
     ctx.font = `600 ${subFontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif`;
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = subInk;
     ctx.fillText(subtext, w / 2, h * 0.74);
   }
 

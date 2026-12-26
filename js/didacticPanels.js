@@ -6,6 +6,8 @@
  * 100 % offline, Retina-scharf (devicePixelRatio) & astronomisch exakt für Delmenhorst (53,05° N).
  */
 
+import { PALETTE } from './palette.js';
+
 const DELMENHORST_LAT_DEG = 53.0505;
 const DEG2RAD = Math.PI / 180;
 
@@ -18,9 +20,9 @@ function getSeasonStyle(declinationDeg) {
     return {
       key: 'summer',
       badge: 'Sommer (Nord)',
-      color: '#facc15',
-      glow: 'rgba(250, 204, 21, 0.92)',
-      warmFill: 'rgba(251, 146, 60, 0.88)',
+      color: PALETTE.summer,
+      glow: 'rgba(192, 127, 18, 0.92)',
+      warmFill: 'rgba(214, 108, 34, 0.85)',
       angleNote: 'Nordhalbkugel zur Sonne geneigt (+23,5°) → steiler Einfall',
       surfaceNote: 'Steiler Einfall → kleine Fläche → viel Wärme pro m²',
     };
@@ -29,9 +31,9 @@ function getSeasonStyle(declinationDeg) {
     return {
       key: 'winter',
       badge: 'Winter (Nord)',
-      color: '#60a5fa',
-      glow: 'rgba(147, 197, 253, 0.72)',
-      warmFill: 'rgba(96, 165, 250, 0.52)',
+      color: PALETTE.winter,
+      glow: 'rgba(61, 115, 150, 0.72)',
+      warmFill: 'rgba(61, 115, 150, 0.45)',
       angleNote: 'Nordhalbkugel von Sonne weggeneigt (−23,5°) → flacher Einfall',
       surfaceNote: 'Flacher Einfall → über 4× größere Fläche → wenig Wärme pro m²',
     };
@@ -39,9 +41,9 @@ function getSeasonStyle(declinationDeg) {
   return {
     key: 'equinox',
     badge: 'Übergang',
-    color: '#4ade80',
-    glow: 'rgba(253, 224, 71, 0.8)',
-    warmFill: 'rgba(250, 204, 21, 0.68)',
+    color: PALETTE.spring,
+    glow: 'rgba(192, 127, 18, 0.8)',
+    warmFill: 'rgba(214, 150, 40, 0.65)',
     angleNote: 'Erdachse seitlich zur Sonne → mittlerer Einfallswinkel',
     surfaceNote: 'Mittlerer Einfall → mittlere Fläche & Erwärmung',
   };
@@ -71,19 +73,19 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   const { ctx, w, h } = prepareCanvas(canvas);
   ctx.clearRect(0, 0, w, h);
 
-  // Dezenter Weltraum-Hintergrund
+  // Papiergrund
   const bg = ctx.createLinearGradient(0, 0, w, 0);
-  bg.addColorStop(0, '#1a233a');
-  bg.addColorStop(0.28, '#0f1a30');
-  bg.addColorStop(1, '#091122');
+  bg.addColorStop(0, '#fff3da');
+  bg.addColorStop(0.28, '#fffaf4');
+  bg.addColorStop(1, '#f3e9dc');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
   // Sonnenglühen am linken Rand
   const sunGlow = ctx.createRadialGradient(0, h * 0.5, 4, 0, h * 0.5, w * 0.32);
-  sunGlow.addColorStop(0, 'rgba(254, 240, 138, 0.42)');
-  sunGlow.addColorStop(0.45, 'rgba(251, 191, 36, 0.14)');
-  sunGlow.addColorStop(1, 'rgba(251, 191, 36, 0)');
+  sunGlow.addColorStop(0, 'rgba(240, 166, 60, 0.5)');
+  sunGlow.addColorStop(0.45, 'rgba(240, 166, 60, 0.18)');
+  sunGlow.addColorStop(1, 'rgba(240, 166, 60, 0)');
   ctx.fillStyle = sunGlow;
   ctx.fillRect(0, 0, w * 0.4, h);
 
@@ -101,7 +103,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   for (const f of rayOffsets) {
     const ry = cy + f * r;
     const hitX = cx - Math.sqrt(Math.max(0, r * r - (f * r) ** 2)) - 2;
-    ctx.strokeStyle = Math.abs(f) < 0.01 ? 'rgba(254, 240, 138, 0.75)' : 'rgba(251, 191, 36, 0.38)';
+    ctx.strokeStyle = Math.abs(f) < 0.01 ? 'rgba(184, 106, 8, 0.95)' : 'rgba(208, 138, 28, 0.75)';
     ctx.lineWidth = Math.abs(f) < 0.01 ? 1.8 : 1.2;
     ctx.beginPath();
     ctx.moveTo(10, ry);
@@ -120,7 +122,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.restore();
 
   // Kleines Sonnen-Label links
-  ctx.fillStyle = '#fde68a';
+  ctx.fillStyle = '#8a5205';
   ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'left';
   ctx.fillText('☀ Sonne', 8, 14);
@@ -128,7 +130,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   // Senkrechte Referenzlinie (0°-Achse ohne Neigung)
   ctx.save();
   ctx.setLineDash([3, 3]);
-  ctx.strokeStyle = 'rgba(148, 163, 184, 0.38)';
+  ctx.strokeStyle = 'rgba(109, 98, 90, 0.7)';
   ctx.lineWidth = 1;
   ctx.beginPath();
   ctx.moveTo(cx, cy - r * 1.38);
@@ -144,16 +146,16 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
 
   // Tagseite (helles Ozeanblau)
   const earthGrad = ctx.createRadialGradient(cx - r * 0.45, cy - r * 0.2, r * 0.1, cx, cy, r * 1.1);
-  earthGrad.addColorStop(0, '#38bdf8');
-  earthGrad.addColorStop(0.55, '#1d5fa3');
-  earthGrad.addColorStop(1, '#0c284a');
+  earthGrad.addColorStop(0, '#5aa7b4');
+  earthGrad.addColorStop(0.55, '#2b7488');
+  earthGrad.addColorStop(1, '#174b5c');
   ctx.fillStyle = earthGrad;
   ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
   // Nachtseite (rechte Hälfte ab Terminator)
   const nightGrad = ctx.createLinearGradient(cx - 5, cy, cx + 10, cy);
-  nightGrad.addColorStop(0, 'rgba(4, 10, 24, 0)');
-  nightGrad.addColorStop(1, 'rgba(4, 10, 24, 0.78)');
+  nightGrad.addColorStop(0, 'rgba(40, 32, 28, 0)');
+  nightGrad.addColorStop(1, 'rgba(40, 32, 28, 0.72)');
   ctx.fillStyle = nightGrad;
   ctx.fillRect(cx - 5, cy - r, r + 6, r * 2);
 
@@ -163,7 +165,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.rotate(tiltToSunRad);
 
   // Äquator
-  ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+  ctx.strokeStyle = 'rgba(214, 240, 240, 0.95)';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(-r, 0);
@@ -172,7 +174,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
 
   // Nördlicher & südlicher Wendekreis
   ctx.setLineDash([3, 3]);
-  ctx.strokeStyle = 'rgba(245, 158, 11, 0.65)';
+  ctx.strokeStyle = 'rgba(255, 214, 140, 0.95)';
   ctx.lineWidth = 1;
   const tropY = r * Math.sin(23.5 * DEG2RAD);
   ctx.beginPath();
@@ -186,7 +188,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.restore();
 
   // Klarer Erdrand
-  ctx.strokeStyle = 'rgba(125, 211, 252, 0.72)';
+  ctx.strokeStyle = '#174b5c';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -196,7 +198,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   const axisHalf = r * 1.32;
   const nx = Math.sin(tiltToSunRad);
   const ny = -Math.cos(tiltToSunRad);
-  ctx.strokeStyle = '#f87171';
+  ctx.strokeStyle = PALETTE.axis;
   ctx.lineWidth = 2.1;
   ctx.beginPath();
   ctx.moveTo(cx - nx * axisHalf, cy - ny * axisHalf);
@@ -204,11 +206,11 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.stroke();
 
   // Nordpol-Pfeil
-  ctx.fillStyle = '#fca5a5';
+  ctx.fillStyle = PALETTE.axis;
   ctx.font = '700 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('N', cx + nx * (axisHalf + 9), cy + ny * (axisHalf + 9) + 3);
-  ctx.fillStyle = '#93c5fd';
+  ctx.fillStyle = PALETTE.south;
   ctx.fillText('S', cx - nx * (axisHalf + 8), cy - ny * (axisHalf + 8) + 3);
 
   // 23,5°-Neigungsbogen oben (wenn merklich geneigt)
@@ -216,7 +218,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
     const arcR = r * 1.14;
     const startA = -Math.PI / 2;
     const endA = startA + tiltToSunRad;
-    ctx.strokeStyle = '#f87171';
+    ctx.strokeStyle = PALETTE.axis;
     ctx.lineWidth = 1.3;
     ctx.beginPath();
     ctx.arc(cx, cy, arcR, Math.min(startA, endA), Math.max(startA, endA));
@@ -233,7 +235,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   // Horizont-Tangente an Delmenhorst
   const tanAngle = delAngle + Math.PI / 2;
   const tanLen = Math.min(34, r * 0.72);
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.85)';
+  ctx.strokeStyle = '#533e2a';
   ctx.lineWidth = 1.4;
   ctx.beginPath();
   ctx.moveTo(dx - Math.cos(tanAngle) * tanLen, dy - Math.sin(tanAngle) * tanLen);
@@ -262,7 +264,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   // Tangente Richtung Südhorizont (unten-links): Winkel = π - α
   const southTanAngle = Math.PI - elevationDeg * DEG2RAD;
   const wedgeR = Math.min(26, r * 0.56);
-  ctx.fillStyle = style.key === 'winter' ? 'rgba(96, 165, 250, 0.28)' : 'rgba(250, 204, 21, 0.28)';
+  ctx.fillStyle = style.key === 'winter' ? 'rgba(61, 115, 150, 0.28)' : 'rgba(208, 138, 28, 0.32)';
   ctx.beginPath();
   ctx.moveTo(dx, dy);
   ctx.arc(dx, dy, wedgeR, southTanAngle, rayBackAngle);
@@ -276,8 +278,8 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.stroke();
 
   // Roter Delmenhorst-Punkt
-  ctx.fillStyle = '#ef4444';
-  ctx.strokeStyle = '#fef08a';
+  ctx.fillStyle = PALETTE.pin;
+  ctx.strokeStyle = PALETTE.white;
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(dx, dy, 4, 0, Math.PI * 2);
@@ -285,7 +287,7 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
   ctx.stroke();
 
   // Beschriftung Delmenhorst & Einfallswinkel
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = PALETTE.ink;
   ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'right';
   const labelX = Math.max(76, dx - wedgeR - 6);
@@ -294,10 +296,10 @@ function drawAngleWindow(canvas, declinationDeg, elevationDeg, style) {
 
   // Neigungs-Badge rechts oben im Diagramm
   ctx.textAlign = 'right';
-  ctx.fillStyle = '#fca5a5';
+  ctx.fillStyle = PALETTE.axis;
   ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillText('Achse: 23,5°', w - 8, 15);
-  ctx.fillStyle = '#cbd5e1';
+  ctx.fillStyle = PALETTE.muted;
   ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.fillText('Delmenhorst (53,1° N)', w - 8, h - 8);
 }
@@ -312,14 +314,14 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
   // Himmelshintergrund (heller im Sommer, kühler im Winter)
   const skyGrad = ctx.createLinearGradient(0, 0, 0, h * 0.76);
   if (style.key === 'summer') {
-    skyGrad.addColorStop(0, '#13284b');
-    skyGrad.addColorStop(1, '#1e3a5f');
+    skyGrad.addColorStop(0, '#d3e4e6');
+    skyGrad.addColorStop(1, '#f6efe0');
   } else if (style.key === 'winter') {
-    skyGrad.addColorStop(0, '#0c182e');
-    skyGrad.addColorStop(1, '#162742');
+    skyGrad.addColorStop(0, '#cfdae0');
+    skyGrad.addColorStop(1, '#ebe9e4');
   } else {
-    skyGrad.addColorStop(0, '#10223f');
-    skyGrad.addColorStop(1, '#1b3456');
+    skyGrad.addColorStop(0, '#d3e0e2');
+    skyGrad.addColorStop(1, '#f2ece0');
   }
   ctx.fillStyle = skyGrad;
   ctx.fillRect(0, 0, w, h);
@@ -328,13 +330,13 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
 
   // Erdoberfläche (Gras/Boden)
   const groundGrad = ctx.createLinearGradient(0, groundY, 0, h);
-  groundGrad.addColorStop(0, '#224734');
-  groundGrad.addColorStop(1, '#10261c');
+  groundGrad.addColorStop(0, '#a9b184');
+  groundGrad.addColorStop(1, '#8c935f');
   ctx.fillStyle = groundGrad;
   ctx.fillRect(0, groundY, w, h - groundY);
 
   // Horizontlinie
-  ctx.strokeStyle = 'rgba(134, 239, 172, 0.5)';
+  ctx.strokeStyle = '#6f7548';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(0, groundY);
@@ -371,8 +373,8 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
     hitCenterX,
     groundY
   );
-  beamGrad.addColorStop(0, `rgba(253, 224, 71, ${beamAlpha * 0.45})`);
-  beamGrad.addColorStop(1, `rgba(253, 224, 71, ${beamAlpha})`);
+  beamGrad.addColorStop(0, `rgba(240, 166, 60, ${beamAlpha * 0.6})`);
+  beamGrad.addColorStop(1, `rgba(240, 166, 60, ${beamAlpha * 1.3})`);
 
   ctx.save();
   ctx.beginPath();
@@ -392,7 +394,7 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
     const sx = hx + dirX * rayDist;
     const sy = groundY + dirY * rayDist;
 
-    ctx.strokeStyle = i === 2 ? 'rgba(254, 240, 138, 0.92)' : 'rgba(253, 224, 71, 0.58)';
+    ctx.strokeStyle = i === 2 ? 'rgba(184, 106, 8, 0.95)' : 'rgba(208, 138, 28, 0.85)';
     ctx.lineWidth = i === 2 ? 2.0 : 1.2;
     ctx.beginPath();
     ctx.moveTo(sx, sy);
@@ -429,8 +431,8 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
     actualPatchLen * 0.55
   );
   patchGlow.addColorStop(0, style.warmFill);
-  patchGlow.addColorStop(0.65, style.key === 'winter' ? 'rgba(96, 165, 250, 0.25)' : 'rgba(250, 204, 21, 0.32)');
-  patchGlow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+  patchGlow.addColorStop(0.65, style.key === 'winter' ? 'rgba(61, 115, 150, 0.25)' : 'rgba(214, 150, 40, 0.35)');
+  patchGlow.addColorStop(1, 'rgba(214, 150, 40, 0)');
   ctx.fillStyle = patchGlow;
   ctx.beginPath();
   ctx.ellipse(patchCenterX, groundY + 1, actualPatchLen * 0.54, 9, 0, 0, Math.PI * 2);
@@ -447,7 +449,7 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
 
   // Einfallswinkel-Bogen am linken Auftreffpunkt
   const arcR = Math.min(28, actualPatchLen * 0.45);
-  ctx.strokeStyle = '#fef08a';
+  ctx.strokeStyle = '#533e2a';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.arc(leftHitX, groundY, arcR, Math.PI, Math.PI + alphaRad);
@@ -455,7 +457,7 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
 
   // Maßklammer unter der beleuchteten Fläche
   const bracketY = groundY + 13;
-  ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+  ctx.strokeStyle = '#533e2a';
   ctx.lineWidth = 1.2;
   ctx.beginPath();
   ctx.moveTo(leftHitX, bracketY - 4);
@@ -464,7 +466,7 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
   ctx.lineTo(rightHitX, bracketY - 4);
   ctx.stroke();
 
-  ctx.fillStyle = '#f8fafc';
+  ctx.fillStyle = PALETTE.ink;
   ctx.font = '700 10.5px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText(
@@ -476,9 +478,9 @@ function drawSurfaceWindow(canvas, elevationDeg, areaFactor, intensityPct, style
   // Sommer/Winter-Kurzvergleich oben rechts
   ctx.textAlign = 'right';
   ctx.font = '600 10px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif';
-  ctx.fillStyle = style.key === 'summer' ? '#fde047' : 'rgba(250, 204, 21, 0.6)';
+  ctx.fillStyle = style.key === 'summer' ? '#8a5205' : 'rgba(138, 82, 5, 0.75)';
   ctx.fillText('Sommer: 60,4° · 87 %', w - 8, 15);
-  ctx.fillStyle = style.key === 'winter' ? '#93c5fd' : 'rgba(147, 197, 253, 0.6)';
+  ctx.fillStyle = style.key === 'winter' ? '#2b5b7a' : 'rgba(43, 91, 122, 0.75)';
   ctx.fillText('Winter: 13,4° · 23 %', w - 8, 28);
 }
 
